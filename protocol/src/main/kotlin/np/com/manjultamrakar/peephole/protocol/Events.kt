@@ -56,6 +56,8 @@ sealed class InspectorEvent {
         val appName: String?,
         val pid: Int,
         val libraryVersion: String,
+        /** Optional capabilities, e.g. [FEATURE_DATABASE]. Empty for libraries that predate the field. */
+        val features: List<String> = emptyList(),
     ) : InspectorEvent()
 
     data class HttpRequest(

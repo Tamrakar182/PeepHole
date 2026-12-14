@@ -13,6 +13,7 @@ import np.com.manjultamrakar.peephole.ktor.PeepholePlugin
 import np.com.manjultamrakar.peephole.ktor.inspectedWebSocket
 import np.com.manjultamrakar.peephole.okhttp.PeepholeInterceptor
 import np.com.manjultamrakar.peephole.okhttp.PeepholeWebSocketFactory
+import np.com.manjultamrakar.peephole.room.PeepholeRoom
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.cio.CIO
 import io.ktor.client.plugins.websocket.WebSockets
@@ -58,6 +59,8 @@ class MainActivity : Activity() {
         install(WebSockets)
         install(PeepholePlugin)
     }
+
+    private val db by lazy { SampleDatabase.create(applicationContext).also { PeepholeRoom.register(it) } }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -108,9 +111,19 @@ class MainActivity : Activity() {
         button("Ktor · GraphQL-over-WebSocket (echo)") { ktorGraphQLWebSocket() }
         button("Ktor · 404") { append("Ktor 404 → " + ktor.get("https://httpbin.org/status/404").status) }
 
+        button("Room · add user") { db.users().insert(SampleDatabase.randomUser()) }
+
         log = TextView(this).apply { setPadding(0, 24, 0, 0) }
         column.addView(log)
         setContentView(ScrollView(this).apply { addView(column, MATCH_PARENT, WRAP_CONTENT) })
+
+        // Edits made in the IDE's Database tab show up here, because they go through Room.
+        scope.launch {
+            SampleDatabase.seed(applicationContext, db)
+            db.users().observeAll().collect { users ->
+                append("Room Flow → ${users.size} users: " + users.take(3).joinToString { it.name })
+            }
+        }
 
         // adb shell am start -n np.com.manjultamrakar.peephole.sample/.MainActivity --ez autorun true
         if (intent.getBooleanExtra("autorun", false)) {

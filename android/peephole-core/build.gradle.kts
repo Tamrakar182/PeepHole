@@ -9,6 +9,7 @@ android {
 
     defaultConfig {
         minSdk = 21
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         consumerProguardFiles("consumer-rules.pro")
         buildConfigField("String", "LIBRARY_VERSION", "\"${project.version}\"")
     }
@@ -24,6 +25,9 @@ dependencies {
     api(project(":protocol"))
     testImplementation(libs.junit)
     testImplementation(libs.kotlin.test)
+    testImplementation(libs.sqlite.jdbc)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.junit)
 }
 
 mavenPublishing {

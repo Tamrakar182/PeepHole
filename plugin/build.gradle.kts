@@ -56,6 +56,14 @@ intellijPlatform {
         version = project.version.toString()
         // Shown on the plugin's "What's New" tab. Add a section on top for each release.
         changeNotes = """
+            <h3>0.2.0</h3>
+            <ul>
+              <li><b>Database inspector</b>: a new Database tab to browse, search, sort and edit the app's Room / SQLite databases while it runs.</li>
+              <li><b>Custom SQL</b> with history; several statements run in one transaction.</li>
+              <li><b>JSON in cells</b> is recognized, shown formatted, and can be copied formatted or compact. Rows can be copied as JSON, CSV or INSERT statements.</li>
+              <li>With the new <code>peephole-room</code> artifact, edits refresh the app's <code>Flow</code> and <code>LiveData</code> queries.</li>
+              <li>Requires version 0.2.0 of the Peephole libraries in the app.</li>
+            </ul>
             <h3>0.1.1</h3>
             <ul>
               <li>Declares the Android plugin as a dependency, so Marketplace lists Peephole for Android Studio and for IntelliJ IDEA with Android support.</li>

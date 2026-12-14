@@ -31,6 +31,8 @@ internal class BodyViewer(
     private val project: Project,
     /** Extra toolbar actions shown after the built-in ones (e.g. copying the whole message). */
     extraActions: List<com.intellij.openapi.actionSystem.AnAction> = emptyList(),
+    /** What is shown, for the copy action. */
+    contentName: String = "Body",
 ) : JPanel(BorderLayout()) {
     private val info = JBLabel().apply {
         foreground = JBUI.CurrentTheme.ContextHelp.FOREGROUND
@@ -67,7 +69,7 @@ internal class BodyViewer(
                 override fun update(e: AnActionEvent) { e.presentation.isEnabled = folds.isNotEmpty() }
                 override fun getActionUpdateThread() = com.intellij.openapi.actionSystem.ActionUpdateThread.EDT
             },
-            object : DumbAwareAction("Copy Body", "Copy the body as shown", AllIcons.Actions.Copy) {
+            object : DumbAwareAction("Copy $contentName", "Copy the ${contentName.lowercase()} as shown", AllIcons.Actions.Copy) {
                 override fun actionPerformed(e: AnActionEvent) = CopyPasteManager.getInstance().setContents(StringSelection(shownText))
                 override fun update(e: AnActionEvent) { e.presentation.isEnabled = shownText.isNotEmpty() }
                 override fun getActionUpdateThread() = com.intellij.openapi.actionSystem.ActionUpdateThread.EDT
@@ -108,8 +110,11 @@ internal class BodyViewer(
         }
     }
 
-    /** Shows raw text; [contentType] or [extension] pick the highlighter. */
-    fun show(text: String, meta: String?, contentType: String?, extension: String? = null) {
+    /**
+     * Shows raw text; [contentType] or [extension] pick the highlighter. With [verbatim], formatting JSON
+     * never changes how its numbers and escapes are written.
+     */
+    fun show(text: String, meta: String?, contentType: String?, extension: String? = null, verbatim: Boolean = false) {
         var source = text
         var ext = extension ?: extensionFor(contentType, text)
         var note: String? = null
@@ -126,7 +131,11 @@ internal class BodyViewer(
         }
         info.text = listOfNotNull(meta?.takeIf { it.isNotEmpty() }, note).joinToString(" · ")
         val pretty = when (ext) {
-            "json" -> if (InspectorSettings.getInstance().state.prettyPrintJson) Json.prettyOrNull(source) ?: source else source
+            "json" -> when {
+                !InspectorSettings.getInstance().state.prettyPrintJson -> source
+                verbatim -> Json.reformatOrNull(source) ?: source
+                else -> Json.prettyOrNull(source) ?: source
+            }
             "graphql" -> GraphQLFormatter.formatOrNull(source) ?: source
             else -> source
         }
@@ -223,7 +232,7 @@ internal class BodyViewer(
         return if (ft is UnknownFileType) PlainTextFileType.INSTANCE else ft
     }
 
-    private fun hexDump(bytes: ByteArray, limit: Int = 16 * 1024): String {
+    internal fun hexDump(bytes: ByteArray, limit: Int = 16 * 1024): String {
         val sb = StringBuilder()
         val n = minOf(bytes.size, limit)
         var i = 0

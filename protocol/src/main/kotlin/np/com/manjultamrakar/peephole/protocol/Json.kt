@@ -33,6 +33,54 @@ object Json {
         return stringify(parsed, pretty = true)
     }
 
+    /**
+     * Re-indents (or minifies) a JSON object or array, changing only the whitespace between tokens: unlike
+     * [prettyOrNull], numbers and escapes keep their exact spelling. Returns null when [text] is neither.
+     */
+    fun reformatOrNull(text: String, pretty: Boolean = true): String? {
+        val s = text.trim()
+        if (s.isEmpty() || (s[0] != '{' && s[0] != '[') || parseOrNull(s) == null) return null
+        val sb = StringBuilder(s.length * 2)
+        var indent = 0
+        var i = 0
+        while (i < s.length) {
+            val c = s[i]
+            when (c) {
+                ' ', '\n', '\r', '\t' -> Unit
+                '"' -> {
+                    val start = i++
+                    while (s[i] != '"') i += if (s[i] == '\\') 2 else 1
+                    sb.append(s, start, i + 1)
+                }
+                '{', '[' -> {
+                    sb.append(c)
+                    var next = i + 1
+                    while (s[next].isWhitespace()) next++
+                    if (s[next] == '}' || s[next] == ']') {
+                        sb.append(s[next])
+                        i = next
+                    } else {
+                        indent++
+                        if (pretty) newline(sb, indent)
+                    }
+                }
+                '}', ']' -> {
+                    indent--
+                    if (pretty) newline(sb, indent)
+                    sb.append(c)
+                }
+                ',' -> {
+                    sb.append(c)
+                    if (pretty) newline(sb, indent)
+                }
+                ':' -> sb.append(if (pretty) ": " else ":")
+                else -> sb.append(c)
+            }
+            i++
+        }
+        return sb.toString()
+    }
+
     private fun write(sb: StringBuilder, value: Any?, pretty: Boolean, indent: Int) {
         when (value) {
             null -> sb.append("null")
