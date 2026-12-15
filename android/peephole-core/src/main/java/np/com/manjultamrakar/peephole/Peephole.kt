@@ -5,7 +5,13 @@ import android.util.Log
 import np.com.manjultamrakar.peephole.core.BuildConfig
 import np.com.manjultamrakar.peephole.core.InspectorServer
 import np.com.manjultamrakar.peephole.core.ProcessInfo
+import np.com.manjultamrakar.peephole.database.DatabaseInspector
+import np.com.manjultamrakar.peephole.database.DatabaseSource
+import np.com.manjultamrakar.peephole.database.SQLiteFileSource
+import np.com.manjultamrakar.peephole.protocol.DbRequest
+import np.com.manjultamrakar.peephole.protocol.DbResult
 import np.com.manjultamrakar.peephole.protocol.Envelope
+import np.com.manjultamrakar.peephole.protocol.FEATURE_DATABASE
 import np.com.manjultamrakar.peephole.protocol.InspectorEvent
 import np.com.manjultamrakar.peephole.protocol.PROTOCOL_VERSION
 import np.com.manjultamrakar.peephole.protocol.SOCKET_PREFIX
@@ -40,6 +46,11 @@ object Peephole {
     @Volatile
     private var hello: InspectorEvent.Hello? = null
 
+    @Volatile
+    private var appContext: Context? = null
+
+    private val databases = DatabaseInspector { appContext?.let(SQLiteFileSource::discover).orEmpty() }
+
     private val idPrefix: String by lazy { ProcessInfo.pid().toString(36) }
 
     /** Starts the socket server (idempotent) and optionally replaces the [config]. */
@@ -51,6 +62,7 @@ object Peephole {
         synchronized(this) {
             if (server != null) return
             val app = context.applicationContext ?: context
+            appContext = app
             val processName = ProcessInfo.processName(app)
             val appName = try {
                 app.applicationInfo.loadLabel(app.packageManager).toString()
@@ -125,9 +137,25 @@ object Peephole {
         if (cfg.logToLogcat) logSummary(cfg.logcatTag, event)
     }
 
+    /**
+     * Exposes a database to the IDE through a connection of the app's own. SQLite files are found without
+     * this; for Room call `PeepholeRoom.register(db)` from the `peephole-room` artifact instead.
+     */
+    @JvmStatic
+    fun registerDatabase(source: DatabaseSource) = databases.register(source)
+
+    @JvmStatic
+    fun unregisterDatabase(name: String) = databases.unregister(name)
+
     internal fun socketName(processName: String) = SOCKET_PREFIX + processName
 
-    internal fun hello(): InspectorEvent.Hello? = hello
+    internal fun hello(): InspectorEvent.Hello? = hello?.copy(
+        timestamp = System.currentTimeMillis(),
+        features = if (config.inspectDatabases) listOf(FEATURE_DATABASE) else emptyList(),
+    )
+
+    internal fun handle(request: DbRequest): DbResult =
+        if (config.inspectDatabases) databases.handle(request) else DbResult.Error("Database inspection is turned off in PeepholeConfig")
 
     /** Atomically registers a sink and returns the events it should replay first. */
     internal fun attach(sink: Sink): List<Envelope> = synchronized(lock) {

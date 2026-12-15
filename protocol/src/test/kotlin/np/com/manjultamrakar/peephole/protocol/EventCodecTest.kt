@@ -11,6 +11,7 @@ class EventCodecTest {
 
     private val events = listOf(
         Hello(1, PROTOCOL_VERSION, "com.example", "com.example:remote", "Example", 123, "0.1.0"),
+        Hello(1, PROTOCOL_VERSION, "com.example", "com.example", null, 123, "0.2.0", listOf(FEATURE_DATABASE)),
         HttpRequest("1-1", 2, "POST", "https://api.example.com/graphql", listOf(Header("A", "b")),
             Body(text = "{}", contentType = "application/json", size = 2), gql, ClientLibrary.OKHTTP),
         HttpResponse("1-1", 3, 200, "OK", "h2", emptyList(),

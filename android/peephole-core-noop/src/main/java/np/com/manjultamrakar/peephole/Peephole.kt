@@ -1,6 +1,7 @@
 package np.com.manjultamrakar.peephole
 
 import android.content.Context
+import np.com.manjultamrakar.peephole.database.DatabaseSource
 import np.com.manjultamrakar.peephole.protocol.InspectorEvent
 
 /** No-op variant for release builds: same API as the real inspector, does nothing. */
@@ -33,4 +34,10 @@ object Peephole {
 
     @JvmStatic
     fun emit(event: InspectorEvent) = Unit
+
+    @JvmStatic
+    fun registerDatabase(source: DatabaseSource) = Unit
+
+    @JvmStatic
+    fun unregisterDatabase(name: String) = Unit
 }

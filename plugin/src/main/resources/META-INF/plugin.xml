@@ -4,8 +4,8 @@
     <vendor url="https://manjultamrakar.com.np">Manjul Tamrakar</vendor>
 
     <description><![CDATA[
-    See your Android app's network traffic live, in its own tool window, not in logcat.
-    Works with OkHttp (including Retrofit and Apollo Kotlin) and Ktor.
+    See your Android app's network traffic live, and browse and edit its databases, in one tool window.
+    Works with OkHttp (including Retrofit and Apollo Kotlin), Ktor, Room and plain SQLite.
 
     <h3>Features</h3>
     <ul>
@@ -18,6 +18,8 @@
           and Expand All / Collapse All.</li>
       <li><b>Copy anything</b>: the body, the full request or response (start line, headers and body), the URL,
           or the request as a cURL command.</li>
+      <li><b>Databases</b>: browse, search, sort and edit Room / SQLite tables, run custom SQL, and view or copy
+          JSON stored in cells.</li>
       <li><b>Multiple devices and apps</b>: pick any connected device and any running process that uses the library.</li>
       <li><b>Filters</b> by type (REST / GraphQL / WebSocket), status and text; pause recording; clear;
           follow new calls automatically.</li>
@@ -30,12 +32,16 @@
     <ol>
       <li>Add the libraries to your app's <code>build.gradle.kts</code>:
 <pre>
-debugImplementation("np.com.manjultamrakar:peephole-okhttp:0.1.0")
-releaseImplementation("np.com.manjultamrakar:peephole-okhttp-noop:0.1.0")
+debugImplementation("np.com.manjultamrakar:peephole-okhttp:0.2.0")
+releaseImplementation("np.com.manjultamrakar:peephole-okhttp-noop:0.2.0")
 
 // Ktor:
-debugImplementation("np.com.manjultamrakar:peephole-ktor:0.1.0")
-releaseImplementation("np.com.manjultamrakar:peephole-ktor-noop:0.1.0")
+debugImplementation("np.com.manjultamrakar:peephole-ktor:0.2.0")
+releaseImplementation("np.com.manjultamrakar:peephole-ktor-noop:0.2.0")
+
+// Room:
+debugImplementation("np.com.manjultamrakar:peephole-room:0.2.0")
+releaseImplementation("np.com.manjultamrakar:peephole-room-noop:0.2.0")
 </pre></li>
       <li>Hook up your client:
 <pre>
@@ -46,6 +52,9 @@ PeepholeWebSocketFactory(client).newWebSocket(request, listener)
 
 // Ktor
 HttpClient(CIO) { install(PeepholePlugin) }
+
+// Room (optional; makes edits refresh observed queries)
+PeepholeRoom.register(database)
 </pre>
           The library starts by itself; no <code>Application</code> code is needed.
           If you use Ktor with the OkHttp engine, install only <code>PeepholePlugin</code>.</li>

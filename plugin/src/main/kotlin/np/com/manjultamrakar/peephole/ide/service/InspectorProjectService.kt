@@ -9,6 +9,8 @@ import np.com.manjultamrakar.peephole.ide.model.SessionKey
 import np.com.manjultamrakar.peephole.ide.model.SessionStore
 import np.com.manjultamrakar.peephole.ide.model.StoreChanges
 import np.com.manjultamrakar.peephole.ide.settings.InspectorSettings
+import np.com.manjultamrakar.peephole.protocol.DbRequest
+import np.com.manjultamrakar.peephole.protocol.DbResult
 import np.com.manjultamrakar.peephole.protocol.Envelope
 import np.com.manjultamrakar.peephole.protocol.SOCKET_PREFIX
 import java.util.concurrent.ConcurrentLinkedQueue
@@ -100,6 +102,22 @@ class InspectorProjectService(private val project: Project) : Disposable {
         val key = currentKey ?: return
         currentKey = null
         select(key)
+    }
+
+    /** False when not connected, or when the app's library predates database inspection (or has it turned off). */
+    val supportsDatabase: Boolean get() = connection?.supportsDatabase == true
+
+    /** Sends a request to the current app and reports the outcome on the EDT, unless another app was selected meanwhile. */
+    fun request(request: DbRequest, onResult: (DbResult) -> Unit) {
+        val key = currentKey
+        val conn = connection
+        if (conn == null) {
+            onResult(DbResult.Error("Not connected to the app"))
+            return
+        }
+        conn.request(request).thenAccept { result ->
+            ApplicationManager.getApplication().invokeLater({ if (currentKey == key) onResult(result) }, project.disposed)
+        }
     }
 
     fun clear(key: SessionKey) {

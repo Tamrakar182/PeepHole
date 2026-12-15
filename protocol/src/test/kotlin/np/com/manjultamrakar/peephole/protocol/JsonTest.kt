@@ -48,4 +48,31 @@ class JsonTest {
             assertEquals(bytes.toList(), Base64Codec.decode(encoded).toList())
         }
     }
+
+    @Test
+    fun reformatKeepsTokensVerbatim() {
+        val compact = """{"a":1.0,"big":12345678901234567890123,"s":"x: {\"y\", \u00e9}","e":[],"o":{},"l":[1,{"b":null}]}"""
+        val pretty = Json.reformatOrNull(compact)!!
+        assertEquals(
+            """
+            {
+              "a": 1.0,
+              "big": 12345678901234567890123,
+              "s": "x: {\"y\", \u00e9}",
+              "e": [],
+              "o": {},
+              "l": [
+                1,
+                {
+                  "b": null
+                }
+              ]
+            }
+            """.trimIndent(),
+            pretty,
+        )
+        assertEquals(compact, Json.reformatOrNull(pretty, pretty = false))
+        assertEquals(null, Json.reformatOrNull("{broken"))
+        assertEquals(null, Json.reformatOrNull("42"))
+    }
 }

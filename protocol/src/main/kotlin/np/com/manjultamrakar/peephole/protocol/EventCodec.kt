@@ -12,11 +12,14 @@ object EventCodec {
 
     fun decode(line: String): Envelope? {
         val map = Json.parseOrNull(line) as? Map<*, *> ?: return null
-        return try {
-            fromMap(map)
-        } catch (_: RuntimeException) {
-            null
-        }
+        return decodeMap(map)
+    }
+
+    /** Like [decode], for a line that is already parsed. */
+    fun decodeMap(map: Map<*, *>): Envelope? = try {
+        fromMap(map)
+    } catch (_: RuntimeException) {
+        null
     }
 
     fun toMap(envelope: Envelope): Map<String, Any?> {
@@ -33,6 +36,7 @@ object EventCodec {
                 m["appName"] = e.appName
                 m["pid"] = e.pid
                 m["libraryVersion"] = e.libraryVersion
+                m["features"] = e.features.takeIf { it.isNotEmpty() }
             }
             is HttpRequest -> {
                 m["id"] = e.id
@@ -109,6 +113,7 @@ object EventCodec {
                 appName = m.str("appName"),
                 pid = m.int("pid") ?: 0,
                 libraryVersion = m.str("libraryVersion") ?: "",
+                features = (m["features"] as? List<*>)?.filterIsInstance<String>().orEmpty(),
             )
             "http_request" -> HttpRequest(
                 id = m.req("id"),

@@ -5,6 +5,8 @@ import android.net.LocalSocket
 import android.os.Process
 import android.util.Log
 import np.com.manjultamrakar.peephole.Peephole
+import np.com.manjultamrakar.peephole.protocol.DbCodec
+import np.com.manjultamrakar.peephole.protocol.DbResult
 import np.com.manjultamrakar.peephole.protocol.Envelope
 import np.com.manjultamrakar.peephole.protocol.EventCodec
 import java.io.BufferedWriter
@@ -14,7 +16,8 @@ import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 
 /**
- * Listens on an abstract unix socket and streams newline-delimited JSON events to each connected IDE.
+ * Listens on an abstract unix socket, streams newline-delimited JSON events to each connected IDE and
+ * answers its database requests.
  * Only adb shell (uid 2000), root, and this app's own uid may connect.
  */
 internal class InspectorServer(private val socketName: String) {
@@ -77,7 +80,8 @@ internal class InspectorServer(private val socketName: String) {
     }
 
     private class ClientConnection(private val socket: LocalSocket) : Peephole.Sink {
-        private val queue = LinkedBlockingQueue<Envelope>(QUEUE_CAPACITY)
+        /** Lines to send, encoded lazily on the writer thread. */
+        private val queue = LinkedBlockingQueue<() -> String>(QUEUE_CAPACITY)
 
         @Volatile
         private var open = true
@@ -87,18 +91,39 @@ internal class InspectorServer(private val socketName: String) {
                 isDaemon = true
                 start()
             }
+            Thread({ readLoop() }, "Peephole-requests").apply {
+                isDaemon = true
+                start()
+            }
         }
 
         override fun send(envelope: Envelope) {
             // Never block the app's network threads; drop events for a stalled client.
-            if (open) queue.offer(envelope)
+            if (open) queue.offer { EventCodec.encode(envelope) }
+        }
+
+        private fun readLoop() {
+            try {
+                val reader = socket.inputStream.bufferedReader()
+                while (open) {
+                    val line = reader.readLine() ?: break
+                    val (id, request) = DbCodec.decodeRequest(line) ?: continue
+                    val result = request?.let(Peephole::handle)
+                        ?: DbResult.Error("Not supported by this version of the Peephole library")
+                    val reply = DbCodec.encodeResult(id, result)
+                    // Unlike events, replies must not be dropped.
+                    while (open && !queue.offer({ reply }, 1, TimeUnit.SECONDS)) Unit
+                }
+            } catch (_: IOException) {
+            } catch (_: InterruptedException) {
+            }
         }
 
         private fun writeLoop() {
             try {
                 val writer = BufferedWriter(OutputStreamWriter(socket.outputStream, Charsets.UTF_8), 64 * 1024)
                 Peephole.hello()?.let { hello ->
-                    writer.write(EventCodec.encode(Envelope(0, hello.copy(timestamp = System.currentTimeMillis()))))
+                    writer.write(EventCodec.encode(Envelope(0, hello)))
                     writer.write("\n")
                     writer.flush()
                 }
@@ -116,7 +141,7 @@ internal class InspectorServer(private val socketName: String) {
                         writer.flush()
                         continue
                     }
-                    writer.write(EventCodec.encode(next))
+                    writer.write(next())
                     writer.write("\n")
                     if (queue.isEmpty()) writer.flush()
                 }

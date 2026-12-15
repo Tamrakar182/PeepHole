@@ -20,4 +20,6 @@ data class PeepholeConfig @JvmOverloads constructor(
     val redactHeaders: Set<String> = setOf("Authorization", "Proxy-Authorization", "Cookie", "Set-Cookie"),
     /** Number of recent events kept in memory and replayed when the IDE connects. */
     val bufferSize: Int = 1000,
+    /** Lets the IDE browse and edit the app's SQLite / Room databases. */
+    val inspectDatabases: Boolean = true,
 )
