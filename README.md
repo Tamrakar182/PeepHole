@@ -96,7 +96,7 @@ Not recorded: background sessions. Calls are made by Peephole's own session, so 
 in your session delegate don't apply; list such hosts in `Peephole.Options.ignoredHosts`. The Database tab doesn't find
 databases of iOS apps yet.
 
-**React Native and Expo**, not on npm yet: run `npm pack` in `sdk/react-native`, then `npm install <the .tgz file>` in your app.
+**React Native and Expo**: run `npm install react-native-peephole` in your app.
 Import it first in the file that `main` in your `package.json` names:
 ```js
 import 'react-native-peephole/auto'; // before anything that makes requests; does nothing in release builds
@@ -115,8 +115,7 @@ start({ redactHeaders: ['Authorization', 'X-Api-Key'], ignoredHosts: ['analytics
 - Not recorded: calls made by native code, such as images and native SDKs. There is no Database tab yet, and form data is
   shown as a list of fields.
 
-**Flutter** (Android and iOS), not on pub.dev yet: build the libraries as described in [`sample-flutter`](sample-flutter), then add
-`peephole_flutter` with `path: <this folder>/sdk/flutter`, and the local Maven repository as in `sample-flutter/android/build.gradle.kts`.
+**Flutter** (Android and iOS): run `flutter pub add peephole_flutter` in your app.
 ```dart
 void main() {
   Peephole.start(); // first, after setting HttpOverrides.global if you do that; does nothing in release builds
@@ -209,8 +208,8 @@ Without the desktop app: `brew install tamrakar182/tap/peephole-mcp`, then `clau
      Needs `mavenCentralUsername`, `mavenCentralPassword`, `signingInMemoryKey` and `signingInMemoryKeyPassword` in
      `~/.gradle/gradle.properties`.
    - `JETBRAINS_MARKETPLACE_TOKEN=… ./gradlew :tools:plugin:publishPlugin` publishes the IDE plugin.
-4. Optional, React Native: `npm publish` in `sdk/react-native`.
-5. Optional, Flutter, once the libraries are on Maven Central: `./gradlew :sdk:peephole-core:flutterPackage`, then `flutter pub publish`
+4. React Native: `npm login`, then `npm publish` in `sdk/react-native`.
+5. Flutter, once the libraries are on Maven Central, because the plugin downloads them from there: `./gradlew :sdk:peephole-core:flutterPackage`, then `flutter pub publish`
    in `sdk/flutter`.
 
 CI runs on Linux, so it doesn't build the IDE plugin, which needs Android Studio, or anything for iOS. `scripts/build-mac.sh` builds

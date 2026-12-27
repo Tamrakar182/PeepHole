@@ -4,7 +4,7 @@ The release workflow uses the section named after the version as the release not
 
 ## 0.3.0
 
-- iOS, React Native, Expo and Flutter apps can be inspected too. Their packages aren't published yet; the README says how to build them.
+- iOS, React Native, Expo and Flutter apps can be inspected too. React Native has the npm package `react-native-peephole`, Flutter the pub.dev package `peephole_flutter`. The Swift package has to be built from source for now.
 - A desktop app for Mac shows the same traffic and databases without Android Studio.
 - An MCP server lets coding agents read calls, WebSocket messages and databases.
 - All of them can run beside the Android Studio plugin. Apps with version 0.2.0 of the libraries keep working.
