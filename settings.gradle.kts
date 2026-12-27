@@ -13,16 +13,23 @@ dependencyResolutionManagement {
     }
 }
 
+plugins { id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0" }
+
 rootProject.name = "peephole"
 
 include(":protocol")
-include(":android:peephole-core")
-include(":android:peephole-okhttp")
-include(":android:peephole-ktor")
-include(":android:peephole-room")
-include(":android:peephole-core-noop")
-include(":android:peephole-okhttp-noop")
-include(":android:peephole-ktor-noop")
-include(":android:peephole-room-noop")
-include(":plugin")
+include(":sdk:peephole-core")
+include(":sdk:peephole-okhttp")
+include(":sdk:peephole-ktor")
+include(":sdk:peephole-room")
+include(":sdk:peephole-core-noop")
+include(":sdk:peephole-okhttp-noop")
+include(":sdk:peephole-ktor-noop")
+include(":sdk:peephole-room-noop")
+include(":tools:engine")
+include(":tools:transport-adb")
+include(":tools:transport-hub")
+include(":tools:mcp")
+include(":tools:desktop")
+include(":tools:plugin")
 include(":sample")

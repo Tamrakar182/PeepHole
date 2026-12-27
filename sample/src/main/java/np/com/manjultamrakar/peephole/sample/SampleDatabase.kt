@@ -20,7 +20,6 @@ data class User(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val name: String,
     val email: String?,
-    /** JSON, to try the IDE's JSON viewer and copy actions. */
     val settings: String,
     val score: Double,
     @ColumnInfo(defaultValue = "1") val active: Boolean,
@@ -78,7 +77,6 @@ abstract class SampleDatabase : RoomDatabase() {
                     if (i < 40) db.users().insert(Post("post-$i", id, "Post number $i", """["tag$i","sample"]"""))
                 }
             }
-            // A database without Room: the IDE finds it by itself.
             context.openOrCreateDatabase("plain.db", Context.MODE_PRIVATE, null).use { plain: SQLiteDatabase ->
                 plain.execSQL("CREATE TABLE IF NOT EXISTS kv (key TEXT PRIMARY KEY, value TEXT) WITHOUT ROWID")
                 plain.execSQL("INSERT OR IGNORE INTO kv VALUES ('config', '{\"retries\":3}'), ('greeting', 'hello')")

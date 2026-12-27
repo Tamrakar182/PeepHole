@@ -1,0 +1,15 @@
+{
+  "name": "react-native-peephole",
+  "version": "0.3.0",
+  "description": "Shows the network traffic of React Native and Expo apps in the Peephole tools. JavaScript only, so it works in Expo Go.",
+  "license": "MIT",
+  "author": "Manjul Tamrakar (https://manjultamrakar.com.np)",
+  "homepage": "https://github.com/Tamrakar182/PeepHole",
+  "repository": { "type": "git", "url": "git+https://github.com/Tamrakar182/PeepHole.git", "directory": "sdk/react-native" },
+  "keywords": ["react-native", "expo", "expo-go", "network", "inspector", "debugging", "graphql", "websocket"],
+  "main": "index.js",
+  "types": "index.d.ts",
+  "files": ["index.js", "index.d.ts", "auto.js", "auto.d.ts", "src"],
+  "scripts": { "test": "node --test test/*.test.js" },
+  "peerDependencies": { "react-native": ">=0.72" }
+}

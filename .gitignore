@@ -6,3 +6,4 @@ local.properties
 .kotlin/
 .DS_Store
 .intellijPlatform/
+sdk/ios/Frameworks/

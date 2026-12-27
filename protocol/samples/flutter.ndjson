@@ -1,0 +1,14 @@
+{"t":"http_request","seq":0,"ts":0,"id":"d1-1","method":"POST","url":"http://127.0.0.1:8080/graphql","headers":[["content-type","application/json"],["accept-encoding","gzip"],["content-length","34"],["authorization","Bearer x"]],"client":"DART","body":{"base64":"eyJxdWVyeSI6InF1ZXJ5IE1lIHsgbWUgeyBpZCB9IH0ifQ==","size":34}}
+{"t":"http_response","seq":0,"ts":0,"id":"d1-1","code":200,"message":"OK","headers":[["x-frame-options","SAMEORIGIN"],["content-type","application/json; charset=utf-8"],["x-xss-protection","1; mode=block"],["set-cookie","secret=1"],["x-content-type-options","nosniff"],["transfer-encoding","chunked"]],"body":{"base64":"eyJhIjoiw6kifQ==","size":10},"durationMs":5}
+{"t":"http_request","seq":0,"ts":0,"id":"d1-2","method":"GET","url":"http://127.0.0.1:8080/image","headers":[["accept-encoding","gzip"],["content-length","0"]],"client":"DART"}
+{"t":"http_response","seq":0,"ts":0,"id":"d1-2","code":200,"message":"OK","headers":[["x-frame-options","SAMEORIGIN"],["content-type","image/png"],["x-xss-protection","1; mode=block"],["x-content-type-options","nosniff"],["transfer-encoding","chunked"]],"body":{"base64":"iVAA/w==","size":4},"durationMs":5}
+{"t":"http_request","seq":0,"ts":0,"id":"d1-3","method":"GET","url":"http://127.0.0.1:1/","headers":[],"client":"DART"}
+{"t":"http_failure","seq":0,"ts":0,"id":"d1-3","error":"Connection refused","durationMs":5}
+{"t":"ws_connect","seq":0,"ts":0,"id":"d1-4","url":"ws://127.0.0.1:8080/ws","headers":[["connection","Upgrade"],["cache-control","no-cache"],["accept-encoding","gzip"],["content-length","0"],["sec-websocket-version","13"],["upgrade","websocket"]],"client":"DART"}
+{"t":"ws_open","seq":0,"ts":0,"id":"d1-4","code":101,"headers":[["connection","Upgrade"],["content-length","0"],["x-frame-options","SAMEORIGIN"],["content-type","text/plain; charset=utf-8"],["x-xss-protection","1; mode=block"],["x-content-type-options","nosniff"],["upgrade","websocket"]]}
+{"t":"ws_frame","seq":0,"ts":0,"id":"d1-4","direction":"SENT","frameType":"TEXT","payload":{"base64":"eyJpZCI6IjEiLCJ0eXBlIjoic3Vic2NyaWJlIiwicGF5bG9hZCI6eyJxdWVyeSI6InN1YnNjcmlwdGlvbiBPbk1zZyB7IG0gfSJ9fQ==","size":76,"contentType":"text/plain; charset=utf-8"}}
+{"t":"ws_frame","seq":0,"ts":0,"id":"d1-4","direction":"SENT","frameType":"BINARY","payload":{"base64":"AP8=","size":2,"contentType":"application/octet-stream"}}
+{"t":"ws_frame","seq":0,"ts":0,"id":"d1-4","direction":"RECEIVED","frameType":"TEXT","payload":{"base64":"eyJpZCI6IjEiLCJ0eXBlIjoic3Vic2NyaWJlIiwicGF5bG9hZCI6eyJxdWVyeSI6InN1YnNjcmlwdGlvbiBPbk1zZyB7IG0gfSJ9fQ==","size":76,"contentType":"text/plain; charset=utf-8"}}
+{"t":"ws_frame","seq":0,"ts":0,"id":"d1-4","direction":"RECEIVED","frameType":"BINARY","payload":{"base64":"AP8=","size":2,"contentType":"application/octet-stream"}}
+{"t":"ws_closing","seq":0,"ts":0,"id":"d1-4","code":1000,"reason":"bye","initiatedBy":"RECEIVED"}
+{"t":"ws_closed","seq":0,"ts":0,"id":"d1-4","code":1000,"reason":"bye"}

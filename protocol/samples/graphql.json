@@ -1,0 +1,22 @@
+[
+  { "about": "JSON post", "method": "POST", "url": "https://x.dev/graphql", "contentType": "application/json",
+    "body": "{\"operationName\":\"Countries\",\"query\":\"query Countries($c: String) { countries { code } }\",\"variables\":{\"c\":\"US\"}}",
+    "graphql": { "operationName": "Countries", "operationType": "QUERY", "query": "query Countries($c: String) { countries { code } }", "variables": "{\"c\":\"US\"}" } },
+  { "about": "Mutation without a name on any path", "method": "POST", "url": "https://x.dev/api", "contentType": "application/json",
+    "body": "{\"query\":\"mutation { addTodo { id } }\",\"variables\":null}",
+    "graphql": { "operationType": "MUTATION", "query": "mutation { addTodo { id } }" } },
+  { "about": "Batch", "method": "POST", "url": "https://x.dev/gql/", "contentType": "application/json",
+    "body": "[{\"query\":\"{ me { id } }\"},{\"query\":\"{ you { id } }\"}]",
+    "graphql": { "operationType": "QUERY", "query": "{ me { id } }" } },
+  { "about": "Name found after a fragment and a comment", "method": "POST", "url": "https://x.dev/graphql", "contentType": "application/graphql",
+    "body": "fragment F on User { id }\n# comment query Nope\nsubscription OnMsg { msg { ...F } }",
+    "graphql": { "operationName": "OnMsg", "operationType": "SUBSCRIPTION", "query": "fragment F on User { id }\n# comment query Nope\nsubscription OnMsg { msg { ...F } }" } },
+  { "about": "GET", "method": "GET", "url": "https://x/graphql?query=%7Bme%7Bid%7D%7D&operationName=Me", "contentType": null, "body": null,
+    "graphql": { "operationName": "Me", "operationType": "QUERY", "query": "{me{id}}" } },
+  { "about": "Persisted query", "method": "POST", "url": "https://x/api", "contentType": "application/json", "headers": [["X-APOLLO-OPERATION-NAME", "Feed"]],
+    "body": "{\"extensions\":{\"persistedQuery\":{\"version\":1,\"sha256Hash\":\"abc\"}}}",
+    "graphql": { "operationName": "Feed", "operationType": "UNKNOWN", "persisted": true } },
+  { "about": "REST", "method": "POST", "url": "https://x/users", "contentType": "application/json", "body": "{\"name\":\"query\"}", "graphql": null },
+  { "about": "REST search", "method": "POST", "url": "https://x/search", "contentType": "application/json", "body": "{\"query\":\"red shoes\"}", "graphql": null },
+  { "about": "REST GET", "method": "GET", "url": "https://x/users?id=1", "contentType": null, "body": null, "graphql": null }
+]

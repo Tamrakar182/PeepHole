@@ -5,14 +5,14 @@ plugins {
 
 android {
     namespace = "np.com.manjultamrakar.peephole.sample"
-    compileSdk = 36
+    compileSdk = libs.versions.sampleCompileSdk.get().toInt()
 
     defaultConfig {
         applicationId = "np.com.manjultamrakar.peephole.sample"
-        minSdk = 24
-        targetSdk = 36
-        versionCode = 1
-        versionName = "1.0"
+        minSdk = libs.versions.sampleMinSdk.get().toInt()
+        targetSdk = libs.versions.sampleTargetSdk.get().toInt()
+        versionCode = providers.gradleProperty("sampleVersionCode").get().toInt()
+        versionName = providers.gradleProperty("sampleVersionName").get()
     }
     buildTypes {
         release {
@@ -22,8 +22,8 @@ android {
         }
     }
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
+        sourceCompatibility = JavaVersion.toVersion(libs.versions.java.get())
+        targetCompatibility = JavaVersion.toVersion(libs.versions.java.get())
     }
 }
 
@@ -33,11 +33,10 @@ dependencies {
     implementation(libs.room.runtime.latest)
     ksp(libs.room.compiler)
 
-    // Real inspector in debug builds, no-op in release builds.
-    debugImplementation(project(":android:peephole-okhttp"))
-    debugImplementation(project(":android:peephole-ktor"))
-    debugImplementation(project(":android:peephole-room"))
-    releaseImplementation(project(":android:peephole-okhttp-noop"))
-    releaseImplementation(project(":android:peephole-ktor-noop"))
-    releaseImplementation(project(":android:peephole-room-noop"))
+    debugImplementation(project(":sdk:peephole-okhttp"))
+    debugImplementation(project(":sdk:peephole-ktor"))
+    debugImplementation(project(":sdk:peephole-room"))
+    releaseImplementation(project(":sdk:peephole-okhttp-noop"))
+    releaseImplementation(project(":sdk:peephole-ktor-noop"))
+    releaseImplementation(project(":sdk:peephole-room-noop"))
 }
