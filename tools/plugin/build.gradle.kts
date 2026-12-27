@@ -14,13 +14,13 @@ repositories {
 }
 
 java {
-    sourceCompatibility = JavaVersion.VERSION_21
-    targetCompatibility = JavaVersion.VERSION_21
+    sourceCompatibility = JavaVersion.toVersion(libs.versions.toolsJava.get())
+    targetCompatibility = JavaVersion.toVersion(libs.versions.toolsJava.get())
 }
 
 kotlin {
     compilerOptions {
-        jvmTarget.set(JvmTarget.JVM_21)
+        jvmTarget.set(JvmTarget.fromTarget(libs.versions.toolsJava.get()))
         jvmDefault.set(JvmDefaultMode.NO_COMPATIBILITY)
     }
 }
@@ -52,6 +52,12 @@ intellijPlatform {
         name = "Peephole"
         version = project.version.toString()
         changeNotes = """
+            <h3>0.3.0</h3>
+            <ul>
+              <li><b>iOS, React Native, Expo and Flutter apps</b> can connect too. Simulators connect by themselves; real devices need <i>Allow real devices on this network</i> in Settings → Tools → Peephole.</li>
+              <li>Works beside the new Peephole desktop app and its MCP server for coding agents. All three can run at the same time.</li>
+              <li>Android apps with version 0.2.0 of the Peephole libraries keep working.</li>
+            </ul>
             <h3>0.2.0</h3>
             <ul>
               <li><b>Database inspector</b>: a new Database tab to browse, search, sort and edit the app's Room / SQLite databases while it runs.</li>
@@ -85,7 +91,7 @@ intellijPlatform {
 }
 
 tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
-    compilerOptions.jvmTarget.set(JvmTarget.JVM_21)
+    compilerOptions.jvmTarget.set(JvmTarget.fromTarget(libs.versions.toolsJava.get()))
 }
 
 tasks.named<Zip>("buildPlugin") {

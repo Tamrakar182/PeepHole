@@ -5,11 +5,11 @@ plugins {
 
 android {
     namespace = "np.com.manjultamrakar.peephole.okhttp"
-    compileSdk = 36
-    defaultConfig { minSdk = 21 }
+    compileSdk = libs.versions.compileSdk.get().toInt()
+    defaultConfig { minSdk = libs.versions.minSdk.get().toInt() }
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
+        sourceCompatibility = JavaVersion.toVersion(libs.versions.java.get())
+        targetCompatibility = JavaVersion.toVersion(libs.versions.java.get())
     }
     testOptions { unitTests.isReturnDefaultValues = true }
 }

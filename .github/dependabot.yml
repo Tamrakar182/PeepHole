@@ -1,0 +1,30 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }
+    groups:
+      actions: { patterns: ['*'] }
+  - package-ecosystem: gradle
+    directory: /
+    schedule: { interval: monthly }
+    groups:
+      libraries: { patterns: ['*'], update-types: [minor, patch] }
+    ignore:
+      - dependency-name: 'com.squareup.okhttp3:*'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'androidx.room:*'
+      - dependency-name: 'androidx.sqlite:*'
+  - package-ecosystem: pub
+    directories: [/sdk/flutter, /sample-flutter]
+    schedule: { interval: monthly }
+    groups:
+      flutter: { patterns: ['*'], update-types: [minor, patch] }
+  - package-ecosystem: npm
+    directory: /sample-expo
+    schedule: { interval: monthly }
+    ignore:
+      - dependency-name: expo
+      - dependency-name: 'expo-*'
+      - dependency-name: react
+      - dependency-name: react-native

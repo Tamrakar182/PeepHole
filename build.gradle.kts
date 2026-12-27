@@ -13,9 +13,11 @@ plugins {
     alias(libs.plugins.ksp) apply false
 }
 
+val releaseVersion = providers.gradleProperty("versionName").get()
+
 allprojects {
     group = "np.com.manjultamrakar"
-    version = providers.gradleProperty("peepholeVersion").get()
+    version = releaseVersion
 }
 
 subprojects {

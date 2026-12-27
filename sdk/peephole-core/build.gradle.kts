@@ -22,9 +22,9 @@ val generateVersion = tasks.register("generateVersion") {
 kotlin {
     android {
         namespace = "np.com.manjultamrakar.peephole.core"
-        compileSdk = 36
-        minSdk = 21
-        compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
+        compileSdk = libs.versions.compileSdk.get().toInt()
+        minSdk = libs.versions.minSdk.get().toInt()
+        compilerOptions { jvmTarget.set(JvmTarget.fromTarget(libs.versions.java.get())) }
         optimization {
             consumerKeepRules.publish = true
             consumerKeepRules.file("consumer-rules.pro")

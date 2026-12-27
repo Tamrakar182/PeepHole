@@ -5,14 +5,14 @@ plugins {
 
 android {
     namespace = "np.com.manjultamrakar.peephole.sample"
-    compileSdk = 37
+    compileSdk = libs.versions.sampleCompileSdk.get().toInt()
 
     defaultConfig {
         applicationId = "np.com.manjultamrakar.peephole.sample"
-        minSdk = 24
-        targetSdk = 36
-        versionCode = 1
-        versionName = "1.0"
+        minSdk = libs.versions.sampleMinSdk.get().toInt()
+        targetSdk = libs.versions.sampleTargetSdk.get().toInt()
+        versionCode = providers.gradleProperty("sampleVersionCode").get().toInt()
+        versionName = providers.gradleProperty("sampleVersionName").get()
     }
     buildTypes {
         release {
@@ -22,8 +22,8 @@ android {
         }
     }
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
+        sourceCompatibility = JavaVersion.toVersion(libs.versions.java.get())
+        targetCompatibility = JavaVersion.toVersion(libs.versions.java.get())
     }
 }
 

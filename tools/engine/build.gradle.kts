@@ -5,8 +5,8 @@ plugins {
 }
 
 java {
-    sourceCompatibility = JavaVersion.VERSION_21
-    targetCompatibility = JavaVersion.VERSION_21
+    sourceCompatibility = JavaVersion.toVersion(libs.versions.toolsJava.get())
+    targetCompatibility = JavaVersion.toVersion(libs.versions.toolsJava.get())
 }
 
 val generateVersion = tasks.register("generateVersion") {
@@ -23,7 +23,7 @@ val generateVersion = tasks.register("generateVersion") {
 
 kotlin {
     sourceSets.main { kotlin.srcDir(generateVersion) }
-    compilerOptions { jvmTarget.set(JvmTarget.JVM_21) }
+    compilerOptions { jvmTarget.set(JvmTarget.fromTarget(libs.versions.toolsJava.get())) }
 }
 
 dependencies {

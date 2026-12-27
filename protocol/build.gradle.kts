@@ -7,7 +7,7 @@ plugins {
 
 kotlin {
     jvm {
-        compilerOptions { jvmTarget.set(JvmTarget.JVM_11) }
+        compilerOptions { jvmTarget.set(JvmTarget.fromTarget(libs.versions.protocolJava.get())) }
     }
     iosArm64()
     iosSimulatorArm64()
