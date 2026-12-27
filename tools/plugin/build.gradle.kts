@@ -54,6 +54,10 @@ intellijPlatform {
         name = "Peephole"
         version = project.version.toString()
         changeNotes = """
+            <h3>0.3.2</h3>
+            <ul>
+              <li>Replaced an internal API of older IDE versions with a public one.</li>
+            </ul>
             <h3>0.3.1</h3>
             <ul>
               <li>Fixes errors about a missing Kotlin class when showing calls and databases.</li>
