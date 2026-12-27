@@ -4,8 +4,8 @@
     <vendor url="https://manjultamrakar.com.np">Manjul Tamrakar</vendor>
 
     <description><![CDATA[
-    See your Android app's network traffic live, and browse and edit its databases, in one tool window.
-    Works with OkHttp (including Retrofit and Apollo Kotlin), Ktor, Room and plain SQLite.
+    See your mobile app's network traffic live, and browse and edit its databases, in one tool window.
+    Works with Android, iOS, React Native, Expo and Flutter apps. Databases (Room and SQLite) are available on Android.
 
     <h3>Features</h3>
     <ul>
@@ -20,28 +20,28 @@
           or the request as a cURL command.</li>
       <li><b>Databases</b>: browse, search, sort and edit Room / SQLite tables, run custom SQL, and view or copy
           JSON stored in cells.</li>
-      <li><b>Multiple devices and apps</b>: pick any connected device and any running process that uses the library.</li>
+      <li><b>Multiple devices and apps</b>: pick any connected device, emulator or simulator, and any running app that uses the library.</li>
       <li><b>Filters</b> by type (REST / GraphQL / WebSocket), status and text; pause recording; clear;
           follow new calls automatically.</li>
       <li><b>Export to HAR</b> to open the capture in Chrome DevTools, Charles or Proxyman.</li>
-      <li><b>Production-safe</b>: no-op artifacts for release builds, and header redaction (e.g. Authorization).</li>
-      <li><b>Logcat stays clean</b>: traffic travels over a dedicated adb-forwarded socket.</li>
+      <li><b>Production-safe</b>: nothing is recorded in release builds, and headers can be redacted (e.g. Authorization).</li>
+      <li><b>Logcat stays clean</b>: traffic goes straight from the device to your computer.</li>
     </ul>
 
-    <h3>Getting started</h3>
+    <h3>Getting started on Android</h3>
     <ol>
       <li>Add the libraries to your app's <code>build.gradle.kts</code>:
 <pre>
-debugImplementation("np.com.manjultamrakar:peephole-okhttp:0.2.0")
-releaseImplementation("np.com.manjultamrakar:peephole-okhttp-noop:0.2.0")
+debugImplementation("np.com.manjultamrakar:peephole-okhttp:0.3.0")
+releaseImplementation("np.com.manjultamrakar:peephole-okhttp-noop:0.3.0")
 
 // Ktor:
-debugImplementation("np.com.manjultamrakar:peephole-ktor:0.2.0")
-releaseImplementation("np.com.manjultamrakar:peephole-ktor-noop:0.2.0")
+debugImplementation("np.com.manjultamrakar:peephole-ktor:0.3.0")
+releaseImplementation("np.com.manjultamrakar:peephole-ktor-noop:0.3.0")
 
 // Room:
-debugImplementation("np.com.manjultamrakar:peephole-room:0.2.0")
-releaseImplementation("np.com.manjultamrakar:peephole-room-noop:0.2.0")
+debugImplementation("np.com.manjultamrakar:peephole-room:0.3.0")
+releaseImplementation("np.com.manjultamrakar:peephole-room-noop:0.3.0")
 </pre></li>
       <li>Hook up your client:
 <pre>
@@ -62,7 +62,18 @@ PeepholeRoom.register(database)
       <li>Open <b>View | Tool Windows | Peephole</b>, choose the <b>Device</b> and the <b>App</b> at the top,
           and make some requests. Calls appear as they happen.</li>
     </ol>
-    Options such as body size limits and header redaction live in <code>Peephole.init(context, PeepholeConfig(...))</code>;
+    <h3>Other apps</h3>
+    <ul>
+      <li><b>React Native and Expo</b>: <code>npm install react-native-peephole</code>, then import
+          <code>react-native-peephole/auto</code> first in your entry file.</li>
+      <li><b>Flutter</b>: <code>flutter pub add peephole_flutter</code>, then call <code>Peephole.start()</code> first in
+          <code>main()</code>.</li>
+      <li><b>iOS</b>: add the Swift package, built from source for now, and call <code>Peephole.start()</code> when the app starts.</li>
+    </ul>
+    Simulators connect by themselves. Real devices on Wi-Fi need <i>Allow real devices on this network</i> in
+    <b>Settings | Tools | Peephole</b>. See the <a href="https://github.com/Tamrakar182/PeepHole#readme">setup guide</a> for details.
+    <br/><br/>
+    On Android, options such as body size limits and header redaction live in <code>Peephole.init(context, PeepholeConfig(...))</code>;
     the adb path is under <b>Settings | Tools | Peephole</b>.
     ]]></description>
 

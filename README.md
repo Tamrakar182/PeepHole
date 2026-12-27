@@ -209,6 +209,32 @@ Package the desktop app with a JDK from a vendor such as Temurin, not Homebrew's
 wouldn't start on other Macs. To only try it on your own Mac, add `-Pcompose.desktop.packaging.checkJdkVendor=false`.
 macOS refuses versions below 1, so version 0.3.0 is packaged as 1.3.0 there.
 
+## Publish the Android Studio plugin manually
+Peephole is already on JetBrains Marketplace, so a new version is uploaded as an update to
+[its page](https://plugins.jetbrains.com/plugin/36219-peephole). You need Android Studio, at the `studioPath` in `gradle.properties`,
+and a JetBrains account that can manage the plugin.
+
+1. Set `versionName` in `gradle.properties`. Every upload needs a new version number.
+2. In `tools/plugin/build.gradle.kts`, add the version on top of `changeNotes`. In
+   `tools/plugin/src/main/resources/META-INF/plugin.xml`, update the description and the library versions it shows.
+3. Test and build it:
+   ```
+   ./gradlew :tools:plugin:test :tools:plugin:buildPlugin
+   ```
+   The file to upload is `tools/plugin/build/distributions/peephole-<version>.zip`. Don't unpack it.
+4. Try that zip in Android Studio: Settings → Plugins → ⚙ → **Install Plugin from Disk…**, then restart.
+5. Log in at [plugins.jetbrains.com](https://plugins.jetbrains.com), open the plugin's page and click **Upload Update**.
+6. Choose the zip, keep the **Stable** channel, leave **Hidden** off, and submit.
+7. Wait for JetBrains to review it. If you hear nothing within 2 business days, write to marketplace@jetbrains.com. Once approved, the
+   version shows up in Settings → Plugins.
+
+After the upload only the range of supported IDE versions can be changed. To fix anything else, upload a higher version.
+
+To upload from the terminal instead of steps 5 and 6, create a token in your Marketplace profile and run
+`JETBRAINS_MARKETPLACE_TOKEN=… ./gradlew :tools:plugin:publishPlugin`.
+
+The libraries, the desktop app and the other packages are released separately: see [docs/RELEASING.md](docs/RELEASING.md).
+
 ## Project layout
 - `protocol/`: messages between apps and tools (Kotlin Multiplatform: JVM and iOS)
 - `sdk/`: the libraries you add to an app. `peephole-core` has common, Android and iOS code; `ios/` is the Swift part of the package,
