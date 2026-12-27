@@ -1,0 +1,103 @@
+package np.com.manjultamrakar.peephole.desktop
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import np.com.manjultamrakar.peephole.engine.connection.ConnectionStatus
+import np.com.manjultamrakar.peephole.engine.connection.DeviceSnapshot
+import np.com.manjultamrakar.peephole.engine.connection.InspectorClient
+import np.com.manjultamrakar.peephole.engine.connection.Transport
+import np.com.manjultamrakar.peephole.engine.model.NetworkEntry
+import np.com.manjultamrakar.peephole.engine.model.SessionKey
+import np.com.manjultamrakar.peephole.engine.model.StoreChanges
+import np.com.manjultamrakar.peephole.protocol.DbRequest
+import np.com.manjultamrakar.peephole.protocol.DbResult
+import javax.swing.SwingUtilities
+import javax.swing.Timer
+
+class AppState(transports: List<Transport>, val preferences: Preferences) : AutoCloseable {
+    private val client = InspectorClient(transports, SwingUtilities::invokeLater)
+    private val drainTimer = Timer(150) { client.drain() }
+
+    var snapshot by mutableStateOf(client.snapshot)
+        private set
+    var status by mutableStateOf(client.status)
+        private set
+
+    var revision by mutableIntStateOf(0)
+        private set
+    var paused by mutableStateOf(false)
+        private set
+
+    var ignored by mutableStateOf(emptySet<String>())
+
+    var detailsTab by mutableStateOf("")
+
+    var sql by mutableStateOf("")
+
+    val key: SessionKey? get() = status.key
+
+    init {
+        client.addListener(object : InspectorClient.Listener {
+            override fun devicesChanged(snapshot: DeviceSnapshot) {
+                this@AppState.snapshot = snapshot
+                chooseApp()
+            }
+            override fun connectionChanged(status: ConnectionStatus) {
+                this@AppState.status = status
+            }
+            override fun entriesChanged(changes: StoreChanges) {
+                revision++
+            }
+        })
+    }
+
+    fun start() {
+        drainTimer.start()
+        client.start()
+    }
+
+    fun entries(): List<NetworkEntry> {
+        revision
+        return key?.let { client.store.session(it).entries }.orEmpty()
+    }
+
+    private fun chooseApp() {
+        if (client.currentKey != null) return
+        val apps = snapshot.devices.flatMap { d -> d.apps.map { SessionKey(d.serial, it) } }
+        val last = SessionKey(preferences.lastSerial, preferences.lastProcess)
+        (apps.firstOrNull { it == last } ?: apps.firstOrNull())?.let(client::select)
+    }
+
+    fun select(key: SessionKey) {
+        preferences.lastSerial = key.serial
+        preferences.lastProcess = key.processName
+        client.select(key)
+    }
+
+    fun approve(serial: String) = client.approve(serial)
+
+    fun refresh() {
+        client.refreshDevices()
+        client.reconnect()
+    }
+
+    fun pause(paused: Boolean) {
+        this.paused = paused
+        client.store.recording = !paused
+    }
+
+    fun clear() {
+        key?.let(client::clear)
+    }
+
+    val supportsDatabase: Boolean get() = client.supportsDatabase
+
+    fun request(request: DbRequest, onResult: (DbResult) -> Unit) = client.request(request, onResult)
+
+    override fun close() {
+        drainTimer.stop()
+        client.close()
+    }
+}

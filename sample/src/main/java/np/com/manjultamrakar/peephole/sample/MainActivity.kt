@@ -64,9 +64,6 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Logcat output is off by default. Opt in with:
-        //   Peephole.init(this, PeepholeConfig(logToLogcat = true))
-        // (or launch with: adb shell am start -n np.com.manjultamrakar.peephole.sample/.MainActivity --ez logcat true)
         if (intent.getBooleanExtra("logcat", false)) {
             Peephole.init(this, Peephole.config.copy(logToLogcat = true))
         }
@@ -117,7 +114,6 @@ class MainActivity : Activity() {
         column.addView(log)
         setContentView(ScrollView(this).apply { addView(column, MATCH_PARENT, WRAP_CONTENT) })
 
-        // Edits made in the IDE's Database tab show up here, because they go through Room.
         scope.launch {
             SampleDatabase.seed(applicationContext, db)
             db.users().observeAll().collect { users ->
@@ -125,7 +121,6 @@ class MainActivity : Activity() {
             }
         }
 
-        // adb shell am start -n np.com.manjultamrakar.peephole.sample/.MainActivity --ez autorun true
         if (intent.getBooleanExtra("autorun", false)) {
             scope.launch {
                 for ((label, action) in actions) {

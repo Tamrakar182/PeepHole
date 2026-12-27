@@ -3,7 +3,11 @@ import com.vanniktech.maven.publish.MavenPublishBaseExtension
 plugins {
     alias(libs.plugins.android.library) apply false
     alias(libs.plugins.android.application) apply false
+    alias(libs.plugins.android.kmp.library) apply false
+    alias(libs.plugins.kotlin.multiplatform) apply false
     alias(libs.plugins.kotlin.jvm) apply false
+    alias(libs.plugins.compose) apply false
+    alias(libs.plugins.compose.compiler) apply false
     alias(libs.plugins.intellij.platform) apply false
     alias(libs.plugins.vanniktech.publish) apply false
     alias(libs.plugins.ksp) apply false
@@ -14,13 +18,10 @@ allprojects {
     version = providers.gradleProperty("peepholeVersion").get()
 }
 
-// Shared Maven Central metadata for every published library module.
 subprojects {
     plugins.withId("com.vanniktech.maven.publish") {
         extensions.configure<MavenPublishBaseExtension> {
             publishToMavenCentral()
-            // Central requires signatures. Sign whenever a key is configured (in-memory key or local gpg),
-            // so publishToMavenLocal still works on machines without one.
             val hasSigningKey = listOf("signingInMemoryKey", "signing.keyId", "signing.gnupg.keyName")
                 .any { providers.gradleProperty(it).isPresent }
             if (hasSigningKey) signAllPublications()

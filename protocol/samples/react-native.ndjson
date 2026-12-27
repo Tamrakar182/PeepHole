@@ -1,0 +1,14 @@
+{"t":"hello","seq":0,"ts":0,"protocolVersion":1,"packageName":"shop","processName":"shop","appName":"Shop","pid":12345,"libraryVersion":"0.2.0","device":{"id":"a","key":"b","name":"iPhone · iOS 27.0"}}
+{"t":"http_request","seq":1,"ts":0,"id":"1-1","method":"POST","url":"https://x.dev/graphql","headers":[["Content-Type","application/json"],["Authorization","██"]],"body":{"text":"{\"query\":\"query Me { me { id } }\",\"variables\":{\"a\":1}}","contentType":"application/json","size":54},"graphql":{"operationName":"Me","operationType":"QUERY","query":"query Me { me { id } }","variables":"{\"a\":1}"},"client":"FETCH"}
+{"t":"http_response","seq":2,"ts":0,"id":"1-1","code":200,"message":"OK","headers":[["content-type","image/png"]],"body":{"base64":"AAEC","contentType":"image/png","size":4,"truncated":true},"durationMs":5}
+{"t":"http_request","seq":3,"ts":0,"id":"1-2","method":"GET","url":"https://x.dev/a","headers":[],"client":"XHR"}
+{"t":"http_response","seq":4,"ts":0,"id":"1-2","code":200,"message":"","headers":[],"body":{"contentType":"text/plain","size":-1,"omitted":"The app has not read the body (yet)"},"durationMs":5}
+{"t":"http_failure","seq":5,"ts":0,"id":"1-2","error":"Network request failed","durationMs":5}
+{"t":"ws_connect","seq":6,"ts":0,"id":"1-3","url":"wss://x.dev/graphql","headers":[["Sec-WebSocket-Protocol","graphql-transport-ws"]],"client":"WEBSOCKET"}
+{"t":"ws_open","seq":7,"ts":0,"id":"1-3","code":101,"headers":[["Sec-WebSocket-Protocol","graphql-transport-ws"]]}
+{"t":"ws_frame","seq":8,"ts":0,"id":"1-3","direction":"SENT","frameType":"TEXT","payload":{"text":"{\"id\":\"1\",\"type\":\"subscribe\",\"payload\":{\"query\":\"subscription OnMsg { m }\"}}","contentType":"text/plain;charset=UTF-8","size":76},"label":"subscribe · OnMsg #1","graphql":{"operationName":"OnMsg","operationType":"SUBSCRIPTION","query":"subscription OnMsg { m }"}}
+{"t":"ws_frame","seq":9,"ts":0,"id":"1-3","direction":"RECEIVED","frameType":"BINARY","payload":{"base64":"AP8=","contentType":"application/octet-stream","size":2}}
+{"t":"ws_closing","seq":10,"ts":0,"id":"1-3","code":1000,"reason":"bye","initiatedBy":"SENT"}
+{"t":"ws_closed","seq":11,"ts":0,"id":"1-3","code":1000,"reason":"bye"}
+{"t":"ws_connect","seq":12,"ts":0,"id":"1-4","url":"wss://x.dev/other","headers":[],"client":"WEBSOCKET"}
+{"t":"ws_failure","seq":13,"ts":0,"id":"1-4","error":"refused"}

@@ -33,11 +33,10 @@ dependencies {
     implementation(libs.room.runtime.latest)
     ksp(libs.room.compiler)
 
-    // Real inspector in debug builds, no-op in release builds.
-    debugImplementation(project(":android:peephole-okhttp"))
-    debugImplementation(project(":android:peephole-ktor"))
-    debugImplementation(project(":android:peephole-room"))
-    releaseImplementation(project(":android:peephole-okhttp-noop"))
-    releaseImplementation(project(":android:peephole-ktor-noop"))
-    releaseImplementation(project(":android:peephole-room-noop"))
+    debugImplementation(project(":sdk:peephole-okhttp"))
+    debugImplementation(project(":sdk:peephole-ktor"))
+    debugImplementation(project(":sdk:peephole-room"))
+    releaseImplementation(project(":sdk:peephole-okhttp-noop"))
+    releaseImplementation(project(":sdk:peephole-ktor-noop"))
+    releaseImplementation(project(":sdk:peephole-room-noop"))
 }
