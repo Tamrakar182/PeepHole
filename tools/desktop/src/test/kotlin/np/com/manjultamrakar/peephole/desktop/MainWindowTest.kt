@@ -13,9 +13,25 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
+import java.io.File
+import java.io.InputStream
+import java.net.InetAddress
+import java.net.ServerSocket
+import java.net.Socket
+import java.nio.file.Files
+import java.util.concurrent.CopyOnWriteArrayList
+import javax.imageio.ImageIO
+import kotlin.concurrent.thread
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
+import kotlinx.coroutines.runBlocking
 import np.com.manjultamrakar.peephole.engine.connection.AppLink
 import np.com.manjultamrakar.peephole.engine.connection.DeviceSnapshot
 import np.com.manjultamrakar.peephole.engine.connection.DeviceState
@@ -40,19 +56,6 @@ import np.com.manjultamrakar.peephole.protocol.GraphQLOperationType
 import np.com.manjultamrakar.peephole.protocol.Header
 import np.com.manjultamrakar.peephole.protocol.InspectorEvent
 import np.com.manjultamrakar.peephole.protocol.PROTOCOL_VERSION
-import java.io.File
-import java.io.InputStream
-import java.net.InetAddress
-import java.net.ServerSocket
-import java.net.Socket
-import java.nio.file.Files
-import java.util.concurrent.CopyOnWriteArrayList
-import javax.imageio.ImageIO
-import kotlin.concurrent.thread
-import kotlin.test.AfterTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertIs
 
 @OptIn(ExperimentalTestApi::class)
 class MainWindowTest {
@@ -136,7 +139,7 @@ class MainWindowTest {
 
     private fun window(dark: Boolean = false, test: ComposeUiTest.() -> Unit) = runDesktopComposeUiTest(1280, 800) {
         state.start()
-        setContent { PeepholeTheme(dark) { MainWindow(state) } }
+        setContent { PeepholeTheme(dark || state.theme == ThemeChoice.DARK) { MainWindow(state) } }
         appears("/prices")
         test()
     }
@@ -190,6 +193,46 @@ class MainWindowTest {
         click("Connect")
         appears("claude mcp add")
         picture("connect")
+        click("Settings")
+        appears("Keyboard shortcuts")
+        click("Dark")
+        assertEquals(ThemeChoice.DARK, state.theme)
+        picture("settings")
+        onNodeWithText("Open source licenses").performScrollTo().performClick()
+        appears("Google Sans Flex")
+        click("Google Sans Flex")
+        appears("SIL OPEN FONT LICENSE")
+        picture("licenses")
+        onNodeWithContentDescription("Back to Settings (Esc)").performClick()
+        appears("Keyboard shortcuts")
+    }
+
+    @Test
+    fun everyProjectHasItsLicenseText() = runBlocking {
+        val projects = loadProjects()
+        assertTrue(projects.size > 20)
+        projects.forEach { assertTrue(loadLicenseText(it).length > 500, it.name) }
+    }
+
+    @Test
+    fun keepsTheSelectionAndFilterAcrossScreens() = window(dark = true) {
+        picture("calls")
+        click("/v1/login")
+        appears("https://api.example.com/v1/login")
+        click("Database")
+        gone("/v1/login")
+        click("Network")
+        appears("https://api.example.com/v1/login")
+        onNodeWithContentDescription("Close details (Esc)").performClick()
+        gone("https://api.example.com/v1/login")
+        click("GraphQL")
+        gone("/v1/login")
+        appears("1 of 6 calls")
+        onNodeWithContentDescription("Filter by URL, operation, status or body").performTextInput("nothing")
+        appears("Clear filters")
+        picture("no-matches")
+        click("Clear filters")
+        appears("/v1/login")
     }
 
     @Test

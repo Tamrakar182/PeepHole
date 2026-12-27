@@ -1,4 +1,5 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.dsl.KotlinVersion
 
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
@@ -7,7 +8,10 @@ plugins {
 
 kotlin {
     jvm {
-        compilerOptions { jvmTarget.set(JvmTarget.fromTarget(libs.versions.protocolJava.get())) }
+        compilerOptions {
+            jvmTarget.set(JvmTarget.fromTarget(libs.versions.protocolJava.get()))
+            apiVersion.set(KotlinVersion.fromVersion(libs.versions.ideKotlinApi.get()))
+        }
     }
     iosArm64()
     iosSimulatorArm64()

@@ -1,0 +1,32 @@
+Peephole		MIT	peephole	This app
+androidx.annotation:annotation	1.9.1	Apache-2.0	apache-2.0	
+androidx.arch.core:core-common	2.2.0	Apache-2.0	apache-2.0	
+androidx.collection:collection	1.6.0	Apache-2.0	apache-2.0	
+androidx.compose.runtime	1.13.0	Apache-2.0	apache-2.0	runtime, runtime-annotation, runtime-retain, runtime-saveable
+androidx.graphics:graphics-shapes	1.1.0	Apache-2.0	apache-2.0	
+androidx.lifecycle	2.11.0	Apache-2.0	apache-2.0	lifecycle-common, lifecycle-runtime, lifecycle-runtime-compose, lifecycle-viewmodel, lifecycle-viewmodel-compose, lifecycle-viewmodel-savedstate
+androidx.navigationevent	1.1.1	Apache-2.0	apache-2.0	navigationevent, navigationevent-compose
+androidx.savedstate	1.5.0	Apache-2.0	apache-2.0	savedstate, savedstate-compose
+Google Sans Flex		OFL-1.1	google-sans-flex	The app's font
+Libraries inside Skia		Various	skia-third-party	HarfBuzz, ICU, libpng and others
+OpenJDK		GPL-2.0 with Classpath Exception	openjdk	The Java runtime inside the packaged app
+org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose	2.9.6	Apache-2.0	apache-2.0	
+org.jetbrains.androidx.navigationevent:navigationevent-compose	1.1.0	Apache-2.0	apache-2.0	
+org.jetbrains.androidx.savedstate:savedstate-compose	1.3.6	Apache-2.0	apache-2.0	
+org.jetbrains.compose.animation	1.13.0	Apache-2.0	apache-2.0	animation, animation-core
+org.jetbrains.compose.components:components-resources	1.13.0	Apache-2.0	apache-2.0	
+org.jetbrains.compose.foundation	1.13.0	Apache-2.0	apache-2.0	foundation, foundation-layout
+org.jetbrains.compose.material3	1.13.0	Apache-2.0	apache-2.0	material3, material3-ripple
+org.jetbrains.compose.material:material-ripple	1.13.0	Apache-2.0	apache-2.0	
+org.jetbrains.compose.runtime	1.13.0	Apache-2.0	apache-2.0	runtime, runtime-saveable
+org.jetbrains.compose.ui	1.13.0	Apache-2.0	apache-2.0	ui, ui-backhandler, ui-geometry, ui-graphics, ui-skiko, ui-text, ui-unit, ui-util
+org.jetbrains.kotlin:kotlin-stdlib	2.5.0	Apache-2.0	apache-2.0	
+org.jetbrains.kotlinx:atomicfu	0.28.0	Apache-2.0	apache-2.0	
+org.jetbrains.kotlinx:kotlinx-coroutines-core	1.11.0	Apache-2.0	apache-2.0	
+org.jetbrains.kotlinx:kotlinx-datetime	0.7.1	Apache-2.0	apache-2.0	
+org.jetbrains.kotlinx:kotlinx-serialization-core	1.7.3	Apache-2.0	apache-2.0	
+org.jetbrains.runtime:jbr-api	1.9.0	Apache-2.0	apache-2.0	
+org.jetbrains.skiko	0.156.1	Apache-2.0	apache-2.0	skiko-awt, skiko-awt-runtime-all
+org.jetbrains:annotations	23.0.0	Apache-2.0	apache-2.0	
+org.jspecify:jspecify	1.0.0	Apache-2.0	apache-2.0	
+Skia		BSD-3-Clause	skia	Draws the app

@@ -18,6 +18,8 @@ class Preferences(private val file: File = File(System.getProperty("user.home"),
     var adbPath: String by Value("adbPath")
     var lastSerial: String by Value("lastSerial")
     var lastProcess: String by Value("lastProcess")
+    var theme: String by Value("theme")
+    var windowSize: String by Value("windowSize")
 
     private inner class Value(private val key: String) {
         operator fun getValue(thisRef: Any?, property: Any?): String = values.getProperty(key, "")

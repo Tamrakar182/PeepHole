@@ -1,10 +1,8 @@
 package np.com.manjultamrakar.peephole.ide.service
 
-import com.intellij.ide.plugins.PluginManagerCore
 import com.intellij.openapi.Disposable
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.components.Service
-import com.intellij.openapi.extensions.PluginId
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.Disposer
 import np.com.manjultamrakar.peephole.engine.connection.ConnectionStatus
@@ -78,13 +76,9 @@ class InspectorProjectService(private val project: Project) : Disposable {
     }
 
     private fun studioSdkDir(): File? = try {
-        val plugin = PluginManagerCore.getPlugin(PluginId.getId("org.jetbrains.android"))
-        val loader = plugin?.pluginClassLoader
-        if (loader == null) null else {
-            val cls = Class.forName("com.android.tools.idea.sdk.IdeSdks", true, loader)
-            val instance = cls.getMethod("getInstance").invoke(null)
-            cls.getMethod("getAndroidSdkPath").invoke(instance) as? File
-        }
+        val cls = Class.forName("com.android.tools.idea.sdk.IdeSdks")
+        val instance = cls.getMethod("getInstance").invoke(null)
+        cls.getMethod("getAndroidSdkPath").invoke(instance) as? File
     } catch (_: Throwable) {
         null
     }

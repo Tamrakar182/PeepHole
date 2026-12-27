@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -33,6 +34,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -62,9 +64,9 @@ private const val MAX_ROWS = 1000
 fun DatabaseScreen(state: AppState) {
     val connected = state.status.state == ConnectionState.CONNECTED
     when {
-        state.key == null -> return Centered("Select an app to see its databases")
-        !connected -> return Centered("Waiting for the app…")
-        !state.supportsDatabase -> return Centered("Not available for this app. Android apps need version 0.2.0 or newer of the Peephole library; iOS apps aren't supported yet.")
+        state.key == null -> return EmptyState(Icons.Database, "No app selected", "Connect an Android app to browse and edit its databases while it runs.", "Set up an app" to { state.screen = Screen.CONNECT })
+        !connected -> return EmptyState(Icons.Database, "Waiting for the app…", state.status.message)
+        !state.supportsDatabase -> return EmptyState(Icons.Database, "Not available for this app", "Android apps need version 0.2.0 or newer of the Peephole library; iOS apps aren't supported yet.")
     }
     var databases by remember(state.key) { mutableStateOf<List<DbInfo>?>(null) }
     var tables by remember(state.key) { mutableStateOf(emptyMap<String, List<DbTable>>()) }
@@ -102,28 +104,37 @@ fun DatabaseScreen(state: AppState) {
         Column(Modifier.fillMaxSize()) {
             Bar {
                 Hint(problem ?: "Databases", Modifier.weight(1f))
-                Action("Reload") { load() }
+                IconAction(Icons.Refresh, "Reload databases") { load() }
             }
             val list = rememberLazyListState()
-            LazyColumn(Modifier.fillMaxSize(), list) {
+            LazyColumn(Modifier.fillMaxSize(), list, PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 databases?.forEach { db ->
                     item {
-                        Column(Modifier.padding(horizontal = 10.dp, vertical = 5.dp)) {
-                            Label(db.name, bold = true)
-                            Hint(listOfNotNull(db.kind, db.size.takeIf { it >= 0 }?.let(EntryText::size), db.unavailableReason ?: db.readOnlyReason?.let { "read-only" }).joinToString(" · "))
+                        Column(Modifier.padding(top = 4.dp, bottom = 6.dp)) {
+                            GroupTitle(db.name)
+                            Hint(modifier = Modifier.padding(start = 4.dp), text = listOfNotNull(db.kind, db.size.takeIf { it >= 0 }?.let(EntryText::size), db.unavailableReason ?: db.readOnlyReason?.let { "read-only" }).joinToString(" · "))
                         }
                     }
-                    items(tables[db.name].orEmpty()) { table ->
+                    val dbTables = tables[db.name].orEmpty()
+                    items(dbTables.size) { index ->
+                        val table = dbTables[index]
                         val current = selected?.let { it.first.name == db.name && it.second.name == table.name } == true
-                        Label(
-                            table.name + if (table.isView) "  (view)" else "",
-                            Modifier.fillMaxWidth().background(if (current) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
+                        val colors = MaterialTheme.colorScheme
+                        Row(
+                            Modifier.fillMaxWidth().clip(groupShape(index, dbTables.size, 16.dp))
+                                .background(if (current) colors.secondaryContainer else colors.surfaceVariant)
                                 .clickable {
                                     selected = db to table
                                     tab = "Data"
-                                }.padding(start = 22.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
-                            if (table.isSystem) MaterialTheme.colorScheme.onSurfaceVariant else Color.Unspecified,
-                        )
+                                }.padding(horizontal = 14.dp, vertical = 8.dp),
+                            Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
+                        ) {
+                            Glyph(Icons.Table, size = 14.dp)
+                            Label(
+                                table.name + if (table.isView) "  (view)" else "", Modifier.weight(1f),
+                                if (current) colors.onSecondaryContainer else if (table.isSystem) colors.onSurfaceVariant else colors.onSurface,
+                            )
+                        }
                     }
                 }
                 if (databases?.isEmpty() == true) item { Hint("No databases", Modifier.padding(10.dp)) }
@@ -131,19 +142,16 @@ fun DatabaseScreen(state: AppState) {
         }
     }) {
         Column(Modifier.fillMaxSize()) {
-            Tabs(listOf("Data", "SQL"), tab) { tab = it }
-            Line()
+            Bar { Segments(listOf("Data", "SQL"), tab) { tab = it } }
             val target = selected
             when {
                 tab == "SQL" -> SqlConsole(state, databases.orEmpty().filter { it.unavailableReason == null }, target?.first) { loadTables(it) }
-                target == null -> Centered("Select a table to see its rows")
+                target == null -> EmptyState(Icons.Table, "Select a table", "Its rows show up here. Double-click a value to view or edit it.")
                 else -> androidx.compose.runtime.key(target.first.name, target.second.name) { TableData(state, target.first, target.second) }
             }
         }
     }
 }
-
-private fun <T> androidx.compose.foundation.lazy.LazyListScope.items(list: List<T>, content: @Composable (T) -> Unit) = items(list.size) { content(list[it]) }
 
 @Composable
 private fun TableData(state: AppState, db: DbInfo, table: DbTable) = Column(Modifier.fillMaxSize()) {
@@ -194,15 +202,15 @@ private fun TableData(state: AppState, db: DbInfo, table: DbTable) = Column(Modi
 
     val total = result?.total ?: 0
     Bar {
-        Field(search, { search = it }, "Search in all columns", Modifier.width(220.dp))
-        Action("Refresh") { changes++ }
+        Field(search, { search = it }, "Search in all columns", Modifier.width(240.dp), icon = Icons.Search)
+        IconAction(Icons.Refresh, "Refresh rows") { changes++ }
         Action("Auto-refresh", selected = follow) { follow = !follow }
-        Action("‹", request.offset > 0) { request = request.copy(offset = (request.offset - PAGE_SIZE).coerceAtLeast(0)) }
-        Action("›", request.offset + PAGE_SIZE < total) { request = request.copy(offset = request.offset + PAGE_SIZE) }
+        Box(Modifier.weight(1f)) { readOnly?.let { Label("Read-only: $it", color = MaterialTheme.colorScheme.onSurfaceVariant) } }
         result?.let {
             Hint(if (total == 0L) "0 rows" else "${request.offset + 1}–${request.offset + it.rows.size} of $total")
         }
-        readOnly?.let { Hint("Read-only: $it") }
+        IconAction(Icons.Left, "Previous page", request.offset > 0) { request = request.copy(offset = (request.offset - PAGE_SIZE).coerceAtLeast(0)) }
+        IconAction(Icons.Right, "Next page", request.offset + PAGE_SIZE < total) { request = request.copy(offset = request.offset + PAGE_SIZE) }
     }
     problem?.let { Problem(it) }
     Grid(table.columns, result?.rows.orEmpty(), request.orderBy, request.descending, {
@@ -292,12 +300,12 @@ private fun SqlConsole(state: AppState, databases: List<DbInfo>, preferred: DbIn
     Bar {
         Picker(database ?: "No database", databases, option = { Label(it.name) }) { chosen = it.name }
         Action(if (running) "Running…" else "Run", enabled = !running && database != null && state.sql.isNotBlank(), primary = true) { run() }
-        Hint("⌘ Enter or Ctrl+Enter. Statements separated by ; run in one transaction.")
+        Hint("$SHORTCUT_KEY Enter runs it. Statements separated by ; run in one transaction.")
     }
     Split(false, 0.3f, {
         Field(
             state.sql, { state.sql = it }, "SELECT * FROM …",
-            Modifier.fillMaxSize().padding(8.dp).onPreviewKeyEvent {
+            Modifier.fillMaxSize().padding(12.dp).onPreviewKeyEvent {
                 (it.key == Key.Enter && (it.isMetaPressed || it.isCtrlPressed)).also { run -> if (run && it.type == KeyEventType.KeyDown) run() }
             },
             mono = true, singleLine = false,
@@ -334,7 +342,7 @@ private fun Grid(
     val widths = remember(columns, rows) {
         columns.mapIndexed { i, c ->
             val longest = maxOf(c.name.length + 3, rows.take(50).maxOfOrNull { DbText.display(it.values[i]).length } ?: 0)
-            (longest * 7.5f + 18).coerceIn(60f, 320f).dp
+            (longest * 8f + 18).coerceIn(60f, 320f).dp
         }
     }
     val across = rememberScrollState()

@@ -1,4 +1,5 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.dsl.KotlinVersion
 
 plugins {
     alias(libs.plugins.kotlin.jvm)
@@ -10,7 +11,10 @@ java {
 }
 
 kotlin {
-    compilerOptions { jvmTarget.set(JvmTarget.fromTarget(libs.versions.toolsJava.get())) }
+    compilerOptions {
+        jvmTarget.set(JvmTarget.fromTarget(libs.versions.toolsJava.get()))
+        apiVersion.set(KotlinVersion.fromVersion(libs.versions.ideKotlinApi.get()))
+    }
 }
 
 dependencies {

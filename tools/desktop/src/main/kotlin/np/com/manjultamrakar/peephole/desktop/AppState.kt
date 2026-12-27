@@ -4,17 +4,26 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.vector.ImageVector
+import javax.swing.SwingUtilities
+import javax.swing.Timer
 import np.com.manjultamrakar.peephole.engine.connection.ConnectionStatus
 import np.com.manjultamrakar.peephole.engine.connection.DeviceSnapshot
 import np.com.manjultamrakar.peephole.engine.connection.InspectorClient
 import np.com.manjultamrakar.peephole.engine.connection.Transport
+import np.com.manjultamrakar.peephole.engine.model.EntryFilter
 import np.com.manjultamrakar.peephole.engine.model.NetworkEntry
 import np.com.manjultamrakar.peephole.engine.model.SessionKey
 import np.com.manjultamrakar.peephole.engine.model.StoreChanges
 import np.com.manjultamrakar.peephole.protocol.DbRequest
 import np.com.manjultamrakar.peephole.protocol.DbResult
-import javax.swing.SwingUtilities
-import javax.swing.Timer
+
+enum class Screen(val title: String, val icon: ImageVector) {
+    NETWORK("Network", Icons.Network), DATABASE("Database", Icons.Database), CONNECT("Connect", Icons.Connect), SETTINGS("Settings", Icons.Settings),
+    LICENSES("Open source licenses", Icons.Settings)
+}
+
+enum class ThemeChoice(val title: String) { SYSTEM("System"), LIGHT("Light"), DARK("Dark") }
 
 class AppState(transports: List<Transport>, val preferences: Preferences) : AutoCloseable {
     private val client = InspectorClient(transports, SwingUtilities::invokeLater)
@@ -32,6 +41,22 @@ class AppState(transports: List<Transport>, val preferences: Preferences) : Auto
 
     var ignored by mutableStateOf(emptySet<String>())
 
+    var screen by mutableStateOf(Screen.NETWORK)
+
+    var filter by mutableStateOf(EntryFilter())
+    var filterFocusRequests by mutableIntStateOf(0)
+        private set
+    var selectedId by mutableStateOf<String?>(null)
+    var headersOpen by mutableStateOf(true)
+
+    private var chosenTheme by mutableStateOf(ThemeChoice.entries.firstOrNull { it.name == preferences.theme } ?: ThemeChoice.SYSTEM)
+    var theme: ThemeChoice
+        get() = chosenTheme
+        set(value) {
+            chosenTheme = value
+            preferences.theme = value.name
+        }
+
     var detailsTab by mutableStateOf("")
 
     var sql by mutableStateOf("")
@@ -45,6 +70,7 @@ class AppState(transports: List<Transport>, val preferences: Preferences) : Auto
                 chooseApp()
             }
             override fun connectionChanged(status: ConnectionStatus) {
+                if (status.key != this@AppState.status.key) selectedId = null
                 this@AppState.status = status
             }
             override fun entriesChanged(changes: StoreChanges) {
@@ -77,6 +103,11 @@ class AppState(transports: List<Transport>, val preferences: Preferences) : Auto
     }
 
     fun approve(serial: String) = client.approve(serial)
+
+    fun focusFilter() {
+        screen = Screen.NETWORK
+        filterFocusRequests++
+    }
 
     fun refresh() {
         client.refreshDevices()

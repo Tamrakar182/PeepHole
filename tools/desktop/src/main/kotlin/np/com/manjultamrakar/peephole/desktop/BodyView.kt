@@ -3,19 +3,24 @@ package np.com.manjultamrakar.peephole.desktop
 import androidx.compose.foundation.VerticalScrollbar
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.rememberScrollbarAdapter
 import androidx.compose.foundation.text.selection.DisableSelection
 import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,7 +32,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -97,10 +104,10 @@ fun TextView(
         Hint(listOfNotNull(meta?.ifEmpty { null }, formatted.note).joinToString(" · "), Modifier.weight(1f))
         if (hits.isNotEmpty()) {
             Hint("${hit + 1}/${hits.size}")
-            Action("↑") { hit = (hit + hits.size - 1) % hits.size }
-            Action("↓") { hit = (hit + 1) % hits.size }
+            IconAction(Icons.Up, "Previous match") { hit = (hit + hits.size - 1) % hits.size }
+            IconAction(Icons.Down, "Next match") { hit = (hit + 1) % hits.size }
         } else if (find.isNotEmpty()) Hint("Not found")
-        Field(find, { find = it }, "Find", Modifier.width(120.dp))
+        Field(find, { find = it }, "Find", Modifier.width(150.dp), icon = Icons.Search)
         if (lines.blocks.isNotEmpty()) {
             if (collapsed.isEmpty()) Action("Collapse") { collapsed = lines.blocks.keys - 0 } else Action("Expand") { collapsed = emptySet() }
         }
@@ -170,16 +177,40 @@ fun Pairs(rows: List<Pair<String, String>>, emptyText: String) {
     val list = rememberLazyListState()
     Box(Modifier.fillMaxSize()) {
         SelectionContainer {
-            LazyColumn(Modifier.fillMaxSize().padding(end = 10.dp), list) {
-                items(rows.size) { i ->
-                    val stripe = if (i % 2 == 1) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent
-                    Row(Modifier.fillMaxWidth().background(stripe).padding(horizontal = 12.dp, vertical = 4.dp)) {
-                        Text(rows[i].first, Modifier.width(170.dp).padding(end = 10.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(rows[i].second, Modifier.weight(1f))
-                    }
+            LazyColumn(Modifier.fillMaxSize().padding(end = 10.dp), list, contentPadding = PaddingValues(start = 12.dp, end = 2.dp, top = 12.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                items(rows.size) {
+                    PairRow(rows[it], Modifier.clip(groupShape(it, rows.size, 18.dp)).background(MaterialTheme.colorScheme.surfaceVariant).padding(vertical = 4.dp))
                 }
             }
         }
         VerticalScrollbar(rememberScrollbarAdapter(list), Modifier.align(Alignment.CenterEnd).fillMaxHeight())
     }
+}
+
+@Composable
+private fun PairRow(row: Pair<String, String>, modifier: Modifier = Modifier) = Row(modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+    Text(row.first, Modifier.width(170.dp).padding(end = 10.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(row.second, Modifier.weight(1f))
+}
+
+@Composable
+fun HeadersSection(rows: List<Pair<String, String>>, open: Boolean, onToggle: () -> Unit) = Column {
+    Row(
+        Modifier.fillMaxWidth().clickable(enabled = rows.isNotEmpty(), role = Role.Button, onClick = onToggle).padding(horizontal = 12.dp, vertical = 7.dp),
+        Arrangement.spacedBy(6.dp), Alignment.CenterVertically,
+    ) {
+        Glyph(if (open && rows.isNotEmpty()) Icons.Down else Icons.Right, size = 14.dp)
+        Label(if (rows.isEmpty()) "No headers" else "Headers", bold = rows.isNotEmpty())
+        if (rows.isNotEmpty()) Hint("${rows.size}")
+    }
+    if (open && rows.isNotEmpty()) {
+        val scroll = rememberScrollState()
+        Box(Modifier.heightIn(max = 180.dp)) {
+            SelectionContainer {
+                Column(Modifier.verticalScroll(scroll).padding(end = 10.dp, bottom = 6.dp)) { rows.forEach { PairRow(it) } }
+            }
+            Box(Modifier.matchParentSize(), Alignment.CenterEnd) { VerticalScrollbar(rememberScrollbarAdapter(scroll), Modifier.fillMaxHeight()) }
+        }
+    }
+    Line()
 }
