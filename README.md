@@ -207,7 +207,7 @@ Install the plugin's zip with Settings → Plugins → ⚙ → **Install Plugin 
 
 Package the desktop app with a JDK from a vendor such as Temurin, not Homebrew's: that one links to libraries in `/opt/homebrew`, so the app
 wouldn't start on other Macs. To only try it on your own Mac, add `-Pcompose.desktop.packaging.checkJdkVendor=false`.
-macOS refuses versions below 1, so version 0.3.0 is packaged as 1.3.0 there.
+macOS refuses versions below 1, so version 0.3.1 is packaged as 1.3.1 there.
 
 ## Publish the Android Studio plugin manually
 Peephole is already on JetBrains Marketplace, so a new version is uploaded as an update to

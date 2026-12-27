@@ -1,8 +1,9 @@
 # Releasing
 
 1. Set `versionName` in `gradle.properties`, add a section to `CHANGELOG.md` and one on top of `changeNotes` in
-   `tools/plugin/build.gradle.kts`. Set the same version in `sdk/react-native/package.json`, and in `pubspec.yaml`,
-   `android/build.gradle.kts` and `ios/peephole_flutter.podspec` in `sdk/flutter`.
+   `tools/plugin/build.gradle.kts`. If the libraries changed, set the same version in `sdk/react-native/package.json`, in
+   `pubspec.yaml`, `android/build.gradle.kts` and `ios/peephole_flutter.podspec` in `sdk/flutter`, and in the setup instructions in
+   `README.md` and `plugin.xml`. If they didn't, leave those versions alone and skip Maven Central, npm and pub.dev below.
    If the desktop app's dependencies changed, run `scripts/licenses.py` to update the licenses it shows in Settings.
 2. When CI is green on `main`, tag that commit `v<version>` and push the tag. The Release workflow tests it and publishes a
    release with the MCP server.

@@ -54,6 +54,11 @@ intellijPlatform {
         name = "Peephole"
         version = project.version.toString()
         changeNotes = """
+            <h3>0.3.1</h3>
+            <ul>
+              <li>Fixes errors about a missing Kotlin class when showing calls and databases.</li>
+              <li>The libraries in your app stay at 0.3.0.</li>
+            </ul>
             <h3>0.3.0</h3>
             <ul>
               <li><b>iOS, React Native, Expo and Flutter apps</b> can connect too. Simulators connect by themselves; real devices need <i>Allow real devices on this network</i> in Settings → Tools → Peephole.</li>

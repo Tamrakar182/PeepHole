@@ -2,6 +2,15 @@
 
 The release workflow uses the section named after the version as the release notes.
 
+## 0.3.1
+
+Update the IDE plugin and the Mac app. The libraries for Android, iOS, React Native and Flutter didn't change and stay at 0.3.0.
+
+- The IDE plugin works again: version 0.3.0 could fail with a missing Kotlin class in every supported IDE.
+- The Mac app has a new design with a side bar, light and dark themes, and Settings and Connect as full pages.
+- The Mac app keeps the filter and the selected call when you switch screens, copies calls from a context menu and has keyboard shortcuts.
+- The Mac app lists the licenses of the open source projects it uses.
+
 ## 0.3.0
 
 - iOS, React Native, Expo and Flutter apps can be inspected too. React Native has the npm package `react-native-peephole`, Flutter the pub.dev package `peephole_flutter`. The Swift package has to be built from source for now.
