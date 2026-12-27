@@ -109,7 +109,6 @@ class InspectedWebSocketSession internal constructor(
                 Peephole.emit(InspectorEvent.WsClosing(id, now, reason?.code?.toInt() ?: 1005, reason?.message ?: "", direction))
             }
             is Frame.Ping, is Frame.Pong -> Unit
-            else -> Unit
         }
     }
 }

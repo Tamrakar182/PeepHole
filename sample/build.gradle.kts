@@ -5,7 +5,7 @@ plugins {
 
 android {
     namespace = "np.com.manjultamrakar.peephole.sample"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "np.com.manjultamrakar.peephole.sample"

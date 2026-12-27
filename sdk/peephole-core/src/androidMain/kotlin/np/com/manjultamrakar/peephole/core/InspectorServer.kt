@@ -103,7 +103,7 @@ internal class InspectorServer(private val socketName: String, private val hub: 
                     val result = request?.let(hub::handle)
                         ?: DbResult.Error("Not supported by this version of the Peephole library")
                     val reply = DbCodec.encodeResult(id, result)
-                    while (open && !queue.offer({ reply }, 1, TimeUnit.SECONDS)) Unit
+                    while (open && !queue.offer({ reply }, 1, TimeUnit.SECONDS)) {}
                 }
             } catch (_: IOException) {
             } catch (_: InterruptedException) {

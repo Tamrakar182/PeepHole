@@ -21,17 +21,23 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -86,16 +92,33 @@ fun Action(text: String, enabled: Boolean = true, selected: Boolean = false, pri
 @Composable
 fun Field(value: String, onChange: (String) -> Unit, hint: String, modifier: Modifier = Modifier, mono: Boolean = false, singleLine: Boolean = true) {
     val colors = MaterialTheme.colorScheme
+    val state = remember { TextFieldState(value) }
+    val report by rememberUpdatedState(onChange)
+    var known by remember { mutableStateOf(value) }
+    LaunchedEffect(value) {
+        if (value != known) {
+            known = value
+            state.setTextAndPlaceCursorAtEnd(value)
+        }
+    }
+    LaunchedEffect(state) {
+        snapshotFlow { state.text.toString() }.collect {
+            if (it != known) {
+                known = it
+                report(it)
+            }
+        }
+    }
     BasicTextField(
-        value, onChange,
+        state,
         modifier.clip(shape).background(colors.surface).border(1.dp, colors.outlineVariant, shape).padding(horizontal = 8.dp, vertical = 5.dp)
             .semantics { contentDescription = hint },
         textStyle = LocalTextStyle.current.copy(fontFamily = if (mono) Mono else null),
         cursorBrush = SolidColor(colors.onSurface),
-        singleLine = singleLine,
-        decorationBox = { field ->
+        lineLimits = if (singleLine) TextFieldLineLimits.SingleLine else TextFieldLineLimits.Default,
+        decorator = { field ->
             Box {
-                if (value.isEmpty()) Label(hint, color = colors.onSurfaceVariant)
+                if (state.text.isEmpty()) Label(hint, color = colors.onSurfaceVariant)
                 field()
             }
         },

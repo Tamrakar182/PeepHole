@@ -26,16 +26,21 @@ dependencies {
     implementation(project(":tools:transport-adb"))
     implementation(project(":tools:transport-hub"))
     implementation(project(":tools:mcp"))
-    implementation(compose.desktop.currentOs)
+    implementation(libs.compose.foundation)
+    implementation(libs.compose.ui)
+    implementation(libs.compose.resources)
     implementation(libs.compose.material3)
     testImplementation(libs.junit)
     testImplementation(libs.kotlin.test)
     testImplementation(libs.compose.ui.test)
 }
 
+compose.resources { packageOfResClass = "np.com.manjultamrakar.peephole.desktop.resources" }
+
 compose.desktop {
     application {
         mainClass = "np.com.manjultamrakar.peephole.desktop.MainKt"
+        jvmArgs("--enable-native-access=ALL-UNNAMED")
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
             packageName = "Peephole"

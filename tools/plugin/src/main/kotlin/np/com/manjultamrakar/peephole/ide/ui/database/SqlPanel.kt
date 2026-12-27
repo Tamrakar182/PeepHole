@@ -15,8 +15,8 @@ import com.intellij.openapi.util.SystemInfo
 import com.intellij.openapi.util.text.StringUtil
 import com.intellij.ui.JBColor
 import com.intellij.ui.OnePixelSplitter
-import com.intellij.ui.SimpleListCellRenderer
 import com.intellij.ui.components.JBLabel
+import com.intellij.ui.dsl.listCellRenderer.textListCellRenderer
 import com.intellij.util.ui.JBUI
 import np.com.manjultamrakar.peephole.engine.format.EntryText
 import np.com.manjultamrakar.peephole.ide.service.InspectorProjectService
@@ -43,7 +43,7 @@ internal class SqlPanel(
         setShowPlaceholderWhenFocused(true)
     }
     private val databases = ComboBox<DbInfo>().apply {
-        renderer = SimpleListCellRenderer.create("No databases") { it.name }
+        renderer = textListCellRenderer("No databases") { it.name }
     }
     private val status = JBLabel().apply { border = JBUI.Borders.empty(3, 6) }
     private val grid = RowsGrid(project, null).apply { setEmptyText("Run a query to see its result") }
@@ -150,7 +150,7 @@ internal class SqlPanel(
     private fun showHistory() {
         JBPopupFactory.getInstance().createPopupChooserBuilder(history())
             .setTitle("SQL History")
-            .setRenderer(SimpleListCellRenderer.create("") { StringUtil.shortenTextWithEllipsis(it.replace(Regex("\\s+"), " "), 100, 0) })
+            .setRenderer(textListCellRenderer("") { StringUtil.shortenTextWithEllipsis(it.replace(Regex("\\s+"), " "), 100, 0) })
             .setNamerForFiltering { it }
             .setItemChosenCallback { setSql(it) }
             .createPopup()

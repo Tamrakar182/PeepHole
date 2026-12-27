@@ -154,7 +154,7 @@ class HubTest {
     @Test
     fun reportsAPortTakenByAnotherProgram() {
         ServerSocket(port, 5, InetAddress.getByName("127.0.0.1")).use { other ->
-            Thread { runCatching { while (true) other.accept().close() } }.apply { isDaemon = true }.start()
+            Thread { val _ = runCatching { while (true) other.accept().close() } }.apply { isDaemon = true }.start()
             assertFalse(tool().poll().available)
         }
     }

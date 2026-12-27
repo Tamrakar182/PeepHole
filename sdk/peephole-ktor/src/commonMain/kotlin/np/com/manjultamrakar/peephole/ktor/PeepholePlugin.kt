@@ -22,7 +22,7 @@ import io.ktor.http.contentType
 import io.ktor.http.isWebsocket
 import io.ktor.util.AttributeKey
 import io.ktor.util.date.getTimeMillis
-import io.ktor.utils.io.readRemaining
+import io.ktor.utils.io.readBuffer
 import kotlinx.io.readByteArray
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
@@ -120,7 +120,7 @@ private suspend fun recordResponse(response: HttpResponse) {
             contentType != null && contentType.startsWith("text/event-stream", true) ->
                 BodyCapture.omitted("Streaming response (server-sent events) not captured", contentType, length)
             else -> {
-                val bytes = response.bodyAsChannel().readRemaining(max).readByteArray()
+                val bytes = response.bodyAsChannel().readBuffer(max).readByteArray()
                 BodyCapture.fromBytes(bytes, contentType, length, max)
             }
         }

@@ -189,7 +189,11 @@ internal class DatabaseInspector(private val discover: () -> List<DatabaseSource
                     size += last
                 }
                 val bytes = ByteArray(size)
-                chunks.fold(0) { offset, part -> part.copyInto(bytes, offset).let { offset + part.size } }
+                var offset = 0
+                for (part in chunks) {
+                    part.copyInto(bytes, offset)
+                    offset += part.size
+                }
                 return DbResult.Cell(DbValue.Blob(Base64Codec.encode(bytes), truncated = last == CHUNK))
             }
             else -> return DbResult.Cell(toDb(first))

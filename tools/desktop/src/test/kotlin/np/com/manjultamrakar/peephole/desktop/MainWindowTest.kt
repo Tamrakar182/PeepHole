@@ -15,7 +15,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
-import androidx.compose.ui.test.runDesktopComposeUiTest
+import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import np.com.manjultamrakar.peephole.engine.connection.AppLink
 import np.com.manjultamrakar.peephole.engine.connection.DeviceSnapshot
 import np.com.manjultamrakar.peephole.engine.connection.DeviceState

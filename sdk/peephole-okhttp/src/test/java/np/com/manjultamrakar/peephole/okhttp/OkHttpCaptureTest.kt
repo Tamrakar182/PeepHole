@@ -72,7 +72,7 @@ class OkHttpCaptureTest {
     @Test
     fun capturesFailure() {
         server.shutdown()
-        runCatching { client.newCall(Request.Builder().url(server.url("/x")).build()).execute() }
+        val _ = runCatching { client.newCall(Request.Builder().url(server.url("/x")).build()).execute() }
         assertEquals(1, events.filterIsInstance<InspectorEvent.HttpFailure>().size)
     }
 
