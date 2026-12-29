@@ -2,7 +2,6 @@
 
 Gaps seen in the README and the code. There is no schedule.
 
-- [ ] Swift package: release the pre-built one, which is ready for the version after 0.3.1.
 - [ ] Adding rows and changing relationships in SwiftData and Core Data stores, and inspecting in-memory ones.
 - [ ] Databases of React Native and Expo apps.
 - [ ] Databases of Flutter apps on iOS. Android has them.

@@ -54,6 +54,12 @@ intellijPlatform {
         name = "Peephole"
         version = project.version.toString()
         changeNotes = """
+            <h3>0.4.0</h3>
+            <ul>
+              <li><b>Databases of iOS apps</b>: browse and edit SwiftData, Core Data and other SQLite files. Needs version 0.4.0 of the Swift package.</li>
+              <li>The Swift package can be added in Xcode with the address of the repository.</li>
+              <li>The libraries for Android, React Native and Flutter stay at 0.3.0.</li>
+            </ul>
             <h3>0.3.2</h3>
             <ul>
               <li>Replaced an internal API of older IDE versions with a public one.</li>

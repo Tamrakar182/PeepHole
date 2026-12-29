@@ -2,7 +2,9 @@
 
 The release workflow uses the section named after the version as the release notes.
 
-## Unreleased
+## 0.4.0
+
+Update the tools and the Swift package. The libraries for Android, React Native and Flutter stay at 0.3.0.
 
 - The Swift package for iOS can be added in Xcode with the address of this repository. It downloads a built framework, so Gradle and a JDK are no longer needed.
 - The databases of iOS apps can be inspected: SwiftData, Core Data and other SQLite files. Edits to SwiftData and Core Data stores are saved through Core Data, so the app sees them.

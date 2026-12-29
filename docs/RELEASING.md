@@ -8,7 +8,7 @@
    If the iOS library changed (`protocol`, `sdk/peephole-core` or `sdk/ios`), run `scripts/build-ios.sh` on a Mac, after setting the version.
    It builds `build/ios/PeepholeCore.xcframework.zip` and writes its address and checksum to `Package.swift`. Commit that with the rest and
    keep the zip: another build has another checksum. If nothing changed, leave `Package.swift` alone; it keeps using the framework of
-   the older release. The first release after 0.3.1 needs this step in any case.
+   the older release.
 2. If you built the framework, run `scripts/publish-ios.sh` once the commit is on `main`. It uploads the zip to a draft release. This
    has to happen before the tag, because the Release workflow stops when the framework is missing or isn't the one in `Package.swift`.
    Never replace the zip of a published release.
