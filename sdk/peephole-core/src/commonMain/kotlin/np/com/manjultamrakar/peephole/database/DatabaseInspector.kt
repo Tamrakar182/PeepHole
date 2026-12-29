@@ -33,9 +33,10 @@ internal class DatabaseInspector(private val discover: () -> List<DatabaseSource
             is DbRequest.ListTables -> source(request.database).use(AccessMode.READ) { DbResult.Tables(tables(it)) }
             is DbRequest.Rows -> source(request.database).use(AccessMode.READ) { rows(it, request) }
             is DbRequest.Cell -> source(request.database).use(AccessMode.READ) { cell(it, request) }
-            is DbRequest.Update -> write(request.database) { update(it, request) }
-            is DbRequest.Insert -> write(request.database) { insert(it, request) }
-            is DbRequest.Delete -> write(request.database) { delete(it, request) }
+            is DbRequest.Update -> editor(request.database)?.let { update(it, request) } ?: write(request.database) { update(it, request) }
+            is DbRequest.Insert -> editor(request.database)?.let { fail("Rows can't be added here. Add them in the app.") }
+                ?: write(request.database) { insert(it, request) }
+            is DbRequest.Delete -> editor(request.database)?.let { delete(it, request) } ?: write(request.database) { delete(it, request) }
             is DbRequest.Execute -> execute(request)
         }
     } catch (e: Exception) {
@@ -64,6 +65,21 @@ internal class DatabaseInspector(private val discover: () -> List<DatabaseSource
         unavailableReason = s.unavailableReason,
     )
 
+    private fun editor(database: String): RowEditor? {
+        val source = source(database)
+        source.readOnlyReason?.let { fail(it) }
+        return source as? RowEditor
+    }
+
+    private fun update(editor: RowEditor, r: DbRequest.Update): DbResult {
+        editor.update(r.table, idOf(r.key), r.column, fromDb(r.value))
+        return DbResult.Changed(1)
+    }
+
+    private fun delete(editor: RowEditor, r: DbRequest.Delete): DbResult = DbResult.Changed(editor.delete(r.table, r.keys.map(::idOf)))
+
+    private fun idOf(key: List<DbValue>): Long = (key.singleOrNull() as? DbValue.Integer)?.value ?: fail(ROW_GONE)
+
     private fun write(database: String, block: (DatabaseSession) -> DbResult): DbResult {
         val source = source(database)
         source.readOnlyReason?.let { fail(it) }
@@ -78,7 +94,7 @@ internal class DatabaseInspector(private val discover: () -> List<DatabaseSource
             listOfNotNull(only),
         ) { (name, type, sql) -> found.add(Triple(name as String, type == "view", sql as String?)) }
         return found.map { (name, isView, sql) ->
-            DbTable(name, isView, columns(db, name), sql, isSystem = name in SYSTEM_TABLES)
+            DbTable(name, isView, columns(db, name), sql, isSystem = name in SYSTEM_TABLES || SYSTEM_PREFIXES.any(name::startsWith))
         }
     }
 
@@ -257,7 +273,9 @@ internal class DatabaseInspector(private val discover: () -> List<DatabaseSource
             statements.all { it.canRunInTransaction } -> AccessMode.WRITE
             else -> AccessMode.NO_TRANSACTION
         }
-        if (statements.any { !it.isReadOnly && it.verb != "PRAGMA" }) source.readOnlyReason?.let { fail(it) }
+        if (statements.any { !it.isReadOnly && it.verb != "PRAGMA" }) {
+            (source.readOnlyReason ?: (source as? RowEditor)?.sqlReadOnlyReason)?.let { fail(it) }
+        }
         val start = TimeSource.Monotonic.markNow()
         val progress = source.use(mode) { db ->
             Progress().also { p ->
@@ -327,6 +345,10 @@ internal class DatabaseInspector(private val discover: () -> List<DatabaseSource
         const val CHUNK = 256 * 1024
         const val CELL_MAX = 16 * 1024 * 1024
         const val ROW_GONE = "The row no longer exists. Refresh and try again."
-        val SYSTEM_TABLES = setOf("android_metadata", "room_master_table")
+        val SYSTEM_TABLES = setOf(
+            "android_metadata", "room_master_table",
+            "Z_METADATA", "Z_MODELCACHE", "Z_PRIMARYKEY", "ACHANGE", "ATRANSACTION", "ATRANSACTIONSTRING",
+        )
+        val SYSTEM_PREFIXES = listOf("ANSCK")
     }
 }

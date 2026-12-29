@@ -7,52 +7,62 @@
 [![CI](https://github.com/Tamrakar182/PeepHole/actions/workflows/ci.yml/badge.svg)](https://github.com/Tamrakar182/PeepHole/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-See the network traffic and databases of your mobile app while it runs: REST, GraphQL and WebSocket calls, Room and SQLite.
+See the network traffic and databases of your mobile app while it runs: REST, GraphQL and WebSocket
+calls, Room, SwiftData and SQLite.
 Works with Android, iOS, React Native, Expo and Flutter apps.
 
-Look at them in the **desktop app**, in **Android Studio**, or let a **coding agent** read them through the MCP server. All three
-can run at the same time. Traffic goes straight from your device to your computer, never through logcat.
+Look at them in the **desktop app**, in **Android Studio**, or let a **coding agent** read them
+through the MCP server. All three
+can run at the same time. Traffic goes straight from your device to your computer, never through
+logcat.
 
 ![Calls list with a formatted, foldable JSON response](docs/screenshots/1-response.png)
 
-| GraphQL | WebSocket |
-|---|---|
+| GraphQL                                                                                   | WebSocket                                                                             |
+|-------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------|
 | ![GraphQL tab with the formatted query and its variables](docs/screenshots/2-graphql.png) | ![WebSocket messages with sent and received frames](docs/screenshots/3-websocket.png) |
 
-| Overview | Copy anything |
-|---|---|
+| Overview                                                                                        | Copy anything                                                                                          |
+|-------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------|
 | ![Overview of a call: URL, status, protocol, timing and sizes](docs/screenshots/4-overview.png) | ![Context menu: Copy as cURL, URL, Request, Response, Response Body](docs/screenshots/5-copy-menu.png) |
 
-| Database | Custom SQL |
-|---|---|
+| Database                                                                             | Custom SQL                                                      |
+|--------------------------------------------------------------------------------------|-----------------------------------------------------------------|
 | ![Rows of a table with a JSON cell shown formatted](docs/screenshots/6-database.png) | ![SQL console with a joined result](docs/screenshots/7-sql.png) |
 
 ## Get started
+
 **1. Install a tool on your computer**
 
-| Tool | Install |
-|---|---|
-| Desktop app, for Macs with Apple silicon | `brew install --cask tamrakar182/tap/peephole-app` |
-| Android Studio 2025.3 or newer | **Peephole** in Settings → Plugins → Marketplace |
-| MCP server for coding agents | Part of the desktop app, or `brew install tamrakar182/tap/peephole-mcp` |
+| Tool                                     | Install                                                                 |
+|------------------------------------------|-------------------------------------------------------------------------|
+| Desktop app, for Macs with Apple silicon | `brew install --cask tamrakar182/tap/peephole-app`                      |
+| Android Studio 2025.3 or newer           | **Peephole** in Settings → Plugins → Marketplace                        |
+| MCP server for coding agents             | Part of the desktop app, or `brew install tamrakar182/tap/peephole-mcp` |
 
-Apple hasn't checked the desktop app, so macOS blocks it the first time: allow it in System Settings → Privacy & Security →
+Apple hasn't checked the desktop app, so macOS blocks it the first time: allow it in System
+Settings → Privacy & Security →
 Open Anyway. For Windows and Linux, [build it from source](#build-from-source).
 
 **2. Add the library to your app**
 
-| App | Library | Records | Databases |
-|---|---|---|---|
-| [Android](#android) | `peephole-okhttp`, `peephole-ktor`, `peephole-room` | OkHttp (Retrofit, Apollo) and Ktor | Room and SQLite |
-| [iOS](#ios) | Swift package, built from source | `URLSession` (Alamofire) and Ktor | Not yet |
-| [React Native and Expo](#react-native-and-expo) | `react-native-peephole` | `fetch`, `XMLHttpRequest` (axios), `WebSocket` | Not yet |
-| [Flutter](#flutter) | `peephole_flutter` | `dart:io` (`http`, `dio`), `WebSocket` | SQLite, on Android |
+| App                                             | Library                                             | Records                                        | Databases          |
+|-------------------------------------------------|-----------------------------------------------------|------------------------------------------------|--------------------|
+| [Android](#android)                             | `peephole-okhttp`, `peephole-ktor`, `peephole-room` | OkHttp (Retrofit, Apollo) and Ktor             | Room and SQLite    |
+| [iOS](#ios)                                     | `Peephole`, a Swift package                         | `URLSession` (Alamofire) and Ktor              | SwiftData, SQLite  |
+| [React Native and Expo](#react-native-and-expo) | `react-native-peephole`                             | `fetch`, `XMLHttpRequest` (axios), `WebSocket` | Not yet            |
+| [Flutter](#flutter)                             | `peephole_flutter`                                  | `dart:io` (`http`, `dio`), `WebSocket`         | SQLite, on Android |
 
-**3. Run the app in a debug build**, open a tool, and choose the device and the app at the top. Emulators, simulators and Android
-devices with USB debugging connect by themselves. For others, see [Real devices over Wi-Fi](#real-devices-over-wi-fi).
+**3. Run the app in a debug build**, open a tool, and choose the device and the app at the top.
+Emulators, simulators and Android
+devices with USB debugging connect by themselves. For others,
+see [Real devices over Wi-Fi](#real-devices-over-wi-fi).
 
 ## Android
-Needs Android 5.0 (API 21) or newer, OkHttp 4.12 or newer, and Ktor 3.6.3 or newer. Add only what your app uses:
+
+Needs Android 5.0 (API 21) or newer, OkHttp 4.12 or newer, and Ktor 3.6.3 or newer. Add only what
+your app uses:
+
 ```kotlin
 dependencies {
     debugImplementation("np.com.manjultamrakar:peephole-okhttp:0.3.0")
@@ -67,6 +77,7 @@ dependencies {
 ```
 
 **OkHttp / Retrofit / Apollo**
+
 ```kotlin
 val client = OkHttpClient.Builder().addInterceptor(PeepholeInterceptor()).build()
 // WebSockets:
@@ -77,34 +88,50 @@ ApolloClient.Builder().okHttpClient(client)
 ```
 
 **Ktor**
+
 ```kotlin
 val client = HttpClient(CIO) { install(WebSockets); install(PeepholePlugin) }
 client.inspectedWebSocket("wss://…") { send("hi") }   // or: client.webSocketSession(url).inspected()
 ```
 
 **Room**
+
 ```kotlin
 val db = Room.databaseBuilder(context, AppDatabase::class.java, "app.db").build()
     .also { PeepholeRoom.register(it) }
 ```
-Any Peephole artifact finds the app's database files without setup. Registering sends the tools' reads and writes
-through Room itself, so edits refresh your `Flow` / `LiveData` queries. It is required for in-memory and encrypted
+
+Any Peephole artifact finds the app's database files without setup. Registering sends the tools'
+reads and writes
+through Room itself, so edits refresh your `Flow` / `LiveData` queries. It is required for in-memory
+and encrypted
 databases, and for editing when the app uses `BundledSQLiteDriver`. Room 2.7 or newer is tested.
 
 **Options**: the library starts itself. To change options, call `init` with a config:
+
 ```kotlin
-Peephole.init(context, PeepholeConfig(
-    logToLogcat = false,          // default: logcat stays clean
-    maxBodyBytes = 256 * 1024,
-    redactHeaders = setOf("Authorization", "Cookie"),
-    inspectDatabases = true,      // false turns the Database tab off for this app
-))
+Peephole.init(
+    context, PeepholeConfig(
+        logToLogcat = false,          // default: logcat stays clean
+        maxBodyBytes = 256 * 1024,
+        redactHeaders = setOf("Authorization", "Cookie"),
+        inspectDatabases = true,      // false turns the Database tab off for this app
+    )
+)
 ```
-If you use the Ktor OkHttp engine, add only the Ktor plugin. Adding `PeepholeInterceptor` to that engine as well records every call twice.
+
+If you use the Ktor OkHttp engine, add only the Ktor plugin. Adding `PeepholeInterceptor` to that
+engine as well records every call twice.
 
 ## iOS
-For iOS 15 or newer. The Swift package isn't released yet. Build it with `./gradlew :sdk:peephole-core:swiftPackage`, then add this
-folder in Xcode with File → Add Package Dependencies → Add Local.
+
+For iOS 15 or newer. In Xcode, choose File → Add Package Dependencies, enter
+`https://github.com/Tamrakar182/PeepHole`, and add the
+`Peephole` library to your app. In a `Package.swift`, use the product `Peephole` of the package
+`PeepHole`. Version 0.3.1 and older can't
+be added this way; for those, or for changes of your
+own, [build the package from source](#build-from-source).
+
 ```swift
 import Peephole
 
@@ -112,154 +139,252 @@ import Peephole
     init() { Peephole.start() } // before the first URLSession; does nothing in release builds
 }
 ```
+
 It records `URLSession` calls, so Alamofire too, and `URLSessionWebSocketTask` messages.
 
-Kotlin Multiplatform apps can use `PeepholePlugin` for Ktor and call `Peephole.start()` in debug builds. Use one of the two, or
+**Databases**: SwiftData, Core Data and SQLite files (GRDB, SQLite.swift) in the app's Documents and
+Library folders are found by themselves. SwiftData and Core Data stores opened after
+`Peephole.start()` are found in app groups too; add other files there with
+`Peephole.addDatabase(at: url)`. `Peephole.Options.inspectDatabases = false` turns this off.
+
+SwiftData and Core Data stores show what the app has saved. You can edit cells and delete rows; that
+is saved through Core Data, with the model's validation and delete rules. A `@Query` refreshes by
+itself, a `@FetchRequest` if `automaticallyMergesChangesFromParent` is on. If the app has unsaved
+changes to the same object, they can overwrite yours. The store has to be opened after
+`Peephole.start()`. Adding rows, relationships, `Codable` and transformable values, and changes with
+SQL aren't supported.
+
+A model `Trip` is the table `ZTRIP`. Dates are seconds since 2001, and can be entered as
+`2026-01-31 18:30:00` in UTC:
+
+```sql
+SELECT ZNAME, datetime(ZSTART + 978307200, 'unixepoch') FROM ZTRIP
+```
+
+Not shown: in-memory stores and encrypted databases. If the app bundles its own SQLite, its files are
+read-only.
+
+Nothing has to be removed for the App Store: Xcode leaves the code out of release builds, and only
+an empty `PeepholeCore.framework` of
+about 30 KB with a privacy manifest remains. If you have your own build configurations, Peephole
+works only in those with
+"Debug" in their name, such as `Debug Staging`. Simulators on Intel Macs aren't supported; there
+`start()` does nothing.
+
+Kotlin Multiplatform apps can use `PeepholePlugin` for Ktor and call `Peephole.start()` in debug
+builds. Use one of the two, or
 calls of Ktor's Darwin engine show up twice.
 
-Not recorded: background sessions. Calls are made by Peephole's own session, so certificate pinning and client certificates
+Not recorded: background sessions. Calls are made by Peephole's own session, so certificate pinning
+and client certificates
 in your session delegate don't apply; list such hosts in `Peephole.Options.ignoredHosts`.
 
 ## React Native and Expo
+
 ```
 npm install react-native-peephole
 ```
+
 Import it first in the file that `main` in your `package.json` names:
+
 ```js
 import 'react-native-peephole/auto'; // before anything that makes requests; does nothing in release builds
 ```
-With Expo Router, make that file yourself (`index.js`): the line above, then `import 'expo-router/entry'`.
-It records `fetch`, `expo/fetch`, `XMLHttpRequest` (so axios too) and `WebSocket`. It is JavaScript only, so it works in Expo Go,
+
+With Expo Router, make that file yourself (`index.js`): the line above, then
+`import 'expo-router/entry'`.
+It records `fetch`, `expo/fetch`, `XMLHttpRequest` (so axios too) and `WebSocket`. It is JavaScript
+only, so it works in Expo Go,
 development builds and bare apps. For options, call `start` instead:
+
 ```js
 import { start } from 'react-native-peephole';
 start({ redactHeaders: ['Authorization', 'X-Api-Key'], ignoredHosts: ['analytics.example.com'] });
 ```
-Not recorded: calls made by native code, such as images and native SDKs. Form data is shown as a list of fields.
+
+Not recorded: calls made by native code, such as images and native SDKs. Form data is shown as a
+list of fields.
 
 ## Flutter
+
 ```
 flutter pub add peephole_flutter
 ```
+
 ```dart
 import 'package:peephole_flutter/peephole_flutter.dart';
 
 void main() {
-  Peephole.start(); // first, after setting HttpOverrides.global if you do that; does nothing in release builds
+  Peephole
+      .start(); // first, after setting HttpOverrides.global if you do that; does nothing in release builds
   runApp(const MyApp());
 }
 ```
-It records everything built on `dart:io`: `http`, `dio`, `Image.network` and `WebSocket`. On Android the Database tab shows the
-app's SQLite files too; those of packages that bring their own SQLite, such as `drift`, are read-only.
 
-Not recorded: calls made by native code (also `cronet_http` and `cupertino_http`) or in other isolates.
+It records everything built on `dart:io`: `http`, `dio`, `Image.network` and `WebSocket`. On Android
+the Database tab shows the
+app's SQLite files too; those of packages that bring their own SQLite, such as `drift`, are
+read-only.
+
+Not recorded: calls made by native code (also `cronet_http` and `cupertino_http`) or in other
+isolates.
 
 ## Real devices over Wi-Fi
-Turn on *Allow real devices on this network* in the settings of the desktop app, or in Settings → Tools → Peephole in Android
-Studio. Allow the device when the tool asks. The device and the computer have to be on the same network.
+
+Turn on *Allow real devices on this network* in the settings of the desktop app, or in Settings →
+Tools → Peephole in Android
+Studio. Allow the device when the tool asks. The device and the computer have to be on the same
+network.
 
 - **Android** (native and Flutter): not needed, they connect over USB debugging.
-- **iPhone** (native and Flutter): in the Info.plist of debug builds, set `PeepholeHost` to your computer's address (e.g.
-  `my-mac.local`), add `NSLocalNetworkUsageDescription`, and set `NSAllowsLocalNetworking` under `NSAppTransportSecurity`. In Flutter
+- **iPhone** (native and Flutter): in the Info.plist of debug builds, set `PeepholeHost` to your
+  computer's address (e.g.
+  `my-mac.local`), add `NSLocalNetworkUsageDescription`, and set `NSAllowsLocalNetworking` under
+  `NSAppTransportSecurity`. In Flutter
   you can use `Peephole.start(host: 'my-mac.local')` instead of `PeepholeHost`.
-- **React Native and Expo**: the computer is found by the address the app was loaded from. With `expo start --tunnel`, pass
-  `start({ host: '192.168.1.5' })`. Android phones on USB connect by themselves when the app is loaded over USB too. An Android phone has
+- **React Native and Expo**: the computer is found by the address the app was loaded from. With
+  `expo start --tunnel`, pass
+  `start({ host: '192.168.1.5' })`. Android phones on USB connect by themselves when the app is
+  loaded over USB too. An Android phone has
   to be allowed again after the tools restart, unless you pass `storage: AsyncStorage`.
 
 ## Using the tools
-Choose a **Device** and an **App** at the top. Every connected device and every running app with the library is listed.
+
+Choose a **Device** and an **App** at the top. Every connected device and every running app with the
+library is listed.
 
 **Network**: filters (REST / GraphQL / WebSocket, status, text), pause, clear,
 Copy as cURL, Copy Request / Copy Response (start line, headers and body), and Export HAR.
 
 **Databases**
-- *Data*: pick a table to page, search and sort (click a header). Double-click a cell to edit it; right-click to set
+
+- *Data*: pick a table to page, search and sort (click a header). Double-click a cell to edit it;
+  right-click to set
   NULL or delete rows. *Auto-Refresh* follows changes made by the app.
-- *JSON*: cells holding JSON are marked `{}` and shown formatted beside the table. Right-click to copy the JSON
+- *JSON*: cells holding JSON are marked `{}` and shown formatted beside the table. Right-click to
+  copy the JSON
   formatted or compact, or whole rows as JSON, CSV or `INSERT` statements.
-- *SQL*: run any SQL with ⌘↩ / Ctrl+Enter (the selection, or everything). Statements separated by `;` run in one
+- *SQL*: run any SQL with ⌘↩ / Ctrl+Enter (the selection, or everything). Statements separated by
+  `;` run in one
   transaction and are rolled back together on an error. Results show up to 1,000 rows.
 
 ## MCP server for coding agents
-Lets agents list, read and wait for network calls, read WebSocket messages, and query databases. For Claude Code, with the desktop app:
+
+Lets agents list, read and wait for network calls, read WebSocket messages, and query databases. For
+Claude Code, with the desktop app:
+
 ```
 claude mcp add peephole -- /Applications/Peephole.app/Contents/MacOS/Peephole mcp
 ```
+
 or with the `peephole-mcp` formula:
+
 ```
 claude mcp add peephole -- peephole-mcp
 ```
+
 Other MCP clients start the same command over standard input and output.
+
 - Databases are read-only. `--allow-writes` adds a tool that can change them.
-- Agents see what the app sends and receives. `Authorization` and cookie headers are redacted by default, bodies are not.
+- Agents see what the app sends and receives. `Authorization` and cookie headers are redacted by
+  default, bodies are not.
 - Agents can't allow new devices; do that in the desktop app or Android Studio.
 
 ## Build from source
+
 ```
 ./gradlew :tools:desktop:run                               # the desktop app
 ./gradlew :tools:desktop:packageDistributionForCurrentOS   # dmg, msi or deb, for the system it runs on
 ./gradlew :tools:mcp:installDist                           # tools/mcp/build/install/peephole-mcp/bin/peephole-mcp, needs Java 21
 ./gradlew :tools:plugin:runIde                             # the plugin, in a sandbox Android Studio
 ./gradlew :tools:plugin:buildPlugin                        # tools/plugin/build/distributions/peephole-<version>.zip
+./gradlew :sdk:peephole-core:swiftPackage                  # the Swift package, needs a Mac with Xcode
 ```
-Install the plugin's zip with Settings → Plugins → ⚙ → **Install Plugin from Disk…**. Building it needs Android Studio, at the
+
+Add the Swift package's folder, `sdk/ios`, in Xcode with File → Add Package Dependencies → Add
+Local.
+
+Install the plugin's zip with Settings → Plugins → ⚙ → **Install Plugin from Disk…**. Building it
+needs Android Studio, at the
 `studioPath` in `gradle.properties`.
 
-Package the desktop app with a JDK from a vendor such as Temurin, not Homebrew's: that one links to libraries in `/opt/homebrew`, so the app
-wouldn't start on other Macs. To only try it on your own Mac, add `-Pcompose.desktop.packaging.checkJdkVendor=false`.
+Package the desktop app with a JDK from a vendor such as Temurin, not Homebrew's: that one links to
+libraries in `/opt/homebrew`, so the app
+wouldn't start on other Macs. To only try it on your own Mac, add
+`-Pcompose.desktop.packaging.checkJdkVendor=false`.
 macOS refuses versions below 1, so version 0.3.1 is packaged as 1.3.1 there.
 
 ## Publish the Android Studio plugin manually
+
 Peephole is already on JetBrains Marketplace, so a new version is uploaded as an update to
-[its page](https://plugins.jetbrains.com/plugin/36219-peephole). You need Android Studio, at the `studioPath` in `gradle.properties`,
+[its page](https://plugins.jetbrains.com/plugin/36219-peephole). You need Android Studio, at the
+`studioPath` in `gradle.properties`,
 and a JetBrains account that can manage the plugin.
 
 1. Set `versionName` in `gradle.properties`. Every upload needs a new version number.
 2. In `tools/plugin/build.gradle.kts`, add the version on top of `changeNotes`. In
-   `tools/plugin/src/main/resources/META-INF/plugin.xml`, update the description and the library versions it shows.
+   `tools/plugin/src/main/resources/META-INF/plugin.xml`, update the description and the library
+   versions it shows.
 3. Test and build it:
    ```
    ./gradlew :tools:plugin:test :tools:plugin:buildPlugin
    ```
    The file to upload is `tools/plugin/build/distributions/peephole-<version>.zip`. Don't unpack it.
-4. Try that zip in Android Studio: Settings → Plugins → ⚙ → **Install Plugin from Disk…**, then restart.
-5. Log in at [plugins.jetbrains.com](https://plugins.jetbrains.com), open the plugin's page and click **Upload Update**.
+4. Try that zip in Android Studio: Settings → Plugins → ⚙ → **Install Plugin from Disk…**, then
+   restart.
+5. Log in at [plugins.jetbrains.com](https://plugins.jetbrains.com), open the plugin's page and
+   click **Upload Update**.
 6. Choose the zip, keep the **Stable** channel, leave **Hidden** off, and submit.
-7. Wait for JetBrains to review it. If you hear nothing within 2 business days, write to marketplace@jetbrains.com. Once approved, the
+7. Wait for JetBrains to review it. If you hear nothing within 2 business days, write to
+   marketplace@jetbrains.com. Once approved, the
    version shows up in Settings → Plugins.
 
-After the upload only the range of supported IDE versions can be changed. To fix anything else, upload a higher version.
+After the upload only the range of supported IDE versions can be changed. To fix anything else,
+upload a higher version.
 
-To upload from the terminal instead of steps 5 and 6, create a token in your Marketplace profile and run
+To upload from the terminal instead of steps 5 and 6, create a token in your Marketplace profile and
+run
 `JETBRAINS_MARKETPLACE_TOKEN=… ./gradlew :tools:plugin:publishPlugin`.
 
-The libraries, the desktop app and the other packages are released separately: see [docs/RELEASING.md](docs/RELEASING.md).
+The libraries, the desktop app and the other packages are released separately:
+see [docs/RELEASING.md](docs/RELEASING.md).
 
 ## Project layout
+
 - `protocol/`: messages between apps and tools (Kotlin Multiplatform: JVM and iOS)
-- `sdk/`: the libraries you add to an app. `peephole-core` has common, Android and iOS code; `ios/` is the Swift part of the package,
-  `react-native/` the npm package (test it with `npm test`), `flutter/` the Flutter plugin (`flutter test`). `protocol/samples` holds messages that all languages are tested with.
-- `tools/engine`: sessions, connections and export, shared by every tool. No UI and no IntelliJ code.
-- `tools/transport-adb`: finds and reaches Android apps. Other ways to connect implement the same `Transport` interface.
-- `tools/transport-hub`: port 47800 on your computer, where iOS and Expo apps connect. The first open tool runs it.
+- `sdk/`: the libraries you add to an app. `peephole-core` has common, Android and iOS code; `ios/`
+  is the Swift part of the package,
+  `react-native/` the npm package (test it with `npm test`), `flutter/` the Flutter plugin
+  (`flutter test`). `protocol/samples` holds messages that all languages are tested with.
+- `tools/engine`: sessions, connections and export, shared by every tool. No UI and no IntelliJ
+  code.
+- `tools/transport-adb`: finds and reaches Android apps. Other ways to connect implement the same
+  `Transport` interface.
+- `tools/transport-hub`: port 47800 on your computer, where iOS and Expo apps connect. The first
+  open tool runs it.
 - `tools/mcp`: the MCP server. Also part of the desktop app.
 - `tools/desktop`: the desktop app (Compose).
 - `tools/plugin`: the Android Studio plugin.
 - `sample/`, `sample-ios/`, `sample-expo/`, `sample-flutter/`: sample apps.
 
 ## Samples
-| Folder | App | Run it |
-|---|---|---|
-| `sample/` | Android, with every feature | `./gradlew :sample:installDebug` |
-| `sample-ios/` | iOS, in Swift | Open it in Xcode, after building the Swift package |
-| [`sample-expo/`](sample-expo) | Expo | See its README |
-| [`sample-flutter/`](sample-flutter) | Flutter | See its README |
+
+| Folder                              | App                         | Run it                                                                   |
+|-------------------------------------|-----------------------------|--------------------------------------------------------------------------|
+| `sample/`                           | Android, with every feature | `./gradlew :sample:installDebug`                                         |
+| `sample-ios/`                       | iOS, in Swift               | Open it in Xcode, after [building the Swift package](#build-from-source) |
+| [`sample-expo/`](sample-expo)       | Expo                        | See its README                                                           |
+| [`sample-flutter/`](sample-flutter) | Flutter                     | See its README                                                           |
 
 To run all demos of the Android sample by themselves:
 `adb shell am start -n np.com.manjultamrakar.peephole.sample/.MainActivity --ez autorun true`
 
 ## Changes and releases
-[CHANGELOG.md](CHANGELOG.md) lists what changed, and [docs/RELEASING.md](docs/RELEASING.md) how a version is released.
+
+[CHANGELOG.md](CHANGELOG.md) lists what changed, [docs/ROADMAP.md](docs/ROADMAP.md) what is missing,
+and
+[docs/RELEASING.md](docs/RELEASING.md) how a version is released.
 
 ## License
+
 MIT. See [LICENSE](LICENSE).

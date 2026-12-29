@@ -2,6 +2,19 @@
 
 The release workflow uses the section named after the version as the release notes.
 
+## 0.4.0
+
+Update the tools and the Swift package. The libraries for Android, React Native and Flutter stay at 0.3.0.
+
+- The Swift package for iOS can be added in Xcode with the address of this repository. It downloads a built framework, so Gradle and a JDK are no longer needed.
+- The databases of iOS apps can be inspected: SwiftData, Core Data and other SQLite files. Edits to SwiftData and Core Data stores are saved through Core Data, so the app sees them.
+- In the Mac app, double-clicking anywhere in the title bar zooms the window, dragging it works with window tiling, and it no longer jumps while dragged.
+- The framework for iOS has a privacy manifest and is smaller.
+
+## 0.3.2
+
+Only the IDE plugin, on JetBrains Marketplace: an internal API of older IDE versions was replaced with a public one.
+
 ## 0.3.1
 
 Update the IDE plugin and the Mac app. The libraries for Android, iOS, React Native and Flutter didn't change and stay at 0.3.0.

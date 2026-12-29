@@ -68,7 +68,7 @@ internal class Tools(private val inspector: AppInspector, allowWrites: Boolean) 
                 Parameter("max_message_chars", "integer", "Characters of each message to return. Default 500, at most 100000."),
             ),
         ) { listMessages(it) },
-        Tool("list_databases", "List databases", "Lists the app's SQLite and Room databases (Android).", listOf(app)) { listDatabases(it) },
+        Tool("list_databases", "List databases", "Lists the app's databases: Room and SQLite on Android, SwiftData, Core Data and SQLite on iOS.", listOf(app)) { listDatabases(it) },
         Tool("describe_database", "Describe a database", "Lists the tables of a database with their columns.", listOf(database, app)) { describeDatabase(it) },
         Tool(
             "query_database", "Query a database",
@@ -275,7 +275,7 @@ internal class Tools(private val inspector: AppInspector, allowWrites: Boolean) 
 
     private fun listDatabases(args: Arguments): Map<String, Any?> {
         val result = inspector.request(args.string("app"), DbRequest.ListDatabases) as DbResult.Databases
-        if (result.databases.isEmpty()) return mapOf("databases" to emptyList<Any>(), "note" to "None found. Databases of iOS apps aren't found automatically.")
+        if (result.databases.isEmpty()) return mapOf("databases" to emptyList<Any>(), "note" to "None found. iOS apps need version 0.4.0 or newer of the Peephole library.")
         return mapOf("databases" to result.databases.map { db ->
             buildMap {
                 put("name", db.name)

@@ -64,6 +64,11 @@ kotlin {
 
 tasks.register<Sync>("swiftPackage") {
     from(tasks.named("assemblePeepholeCoreReleaseXCFramework").map { layout.buildDirectory.dir("XCFrameworks/release") })
+    listOf("ios-arm64", "ios-arm64-simulator").forEach { slice ->
+        from(rootProject.layout.projectDirectory.file("sdk/ios/PrivacyInfo.xcprivacy")) {
+            into("PeepholeCore.xcframework/$slice/PeepholeCore.framework")
+        }
+    }
     into(rootProject.layout.projectDirectory.dir("sdk/ios/Frameworks"))
 }
 

@@ -5,18 +5,26 @@
    `pubspec.yaml`, `android/build.gradle.kts` and `ios/peephole_flutter.podspec` in `sdk/flutter`, and in the setup instructions in
    `README.md` and `plugin.xml`. If they didn't, leave those versions alone and skip Maven Central, npm and pub.dev below.
    If the desktop app's dependencies changed, run `scripts/licenses.py` to update the licenses it shows in Settings.
-2. When CI is green on `main`, tag that commit `v<version>` and push the tag. The Release workflow tests it and publishes a
-   release with the MCP server.
-3. On a Mac, with the tag checked out (`git switch --detach v<version>`):
+   If the iOS library changed (`protocol`, `sdk/peephole-core` or `sdk/ios`), run `scripts/test-ios.sh` and then `scripts/build-ios.sh` on a
+   Mac, after setting the version.
+   It builds `build/ios/PeepholeCore.xcframework.zip` and writes its address and checksum to `Package.swift`. Commit that with the rest and
+   keep the zip: another build has another checksum. If nothing changed, leave `Package.swift` alone; it keeps using the framework of
+   the older release.
+2. If you built the framework, run `scripts/publish-ios.sh` once the commit is on `main`. It uploads the zip to a draft release. This
+   has to happen before the tag, because the Release workflow stops when the framework is missing or isn't the one in `Package.swift`.
+   Never replace the zip of a published release.
+3. When CI is green on `main`, tag that commit `v<version>` and push the tag. The Release workflow tests it and publishes the
+   release with the MCP server. The Swift package can be added from then on.
+4. On a Mac, with the tag checked out (`git switch --detach v<version>`):
    - `scripts/publish-mac.sh` adds the Mac app and the IDE plugin to the release and updates
      [the Homebrew tap](https://github.com/Tamrakar182/homebrew-tap).
    - `./gradlew publishToMavenCentral` uploads the libraries. Then press **Publish** on the deployment at central.sonatype.com.
      Needs `mavenCentralUsername`, `mavenCentralPassword`, `signingInMemoryKey` and `signingInMemoryKeyPassword` in
      `~/.gradle/gradle.properties`.
    - `JETBRAINS_MARKETPLACE_TOKEN=… ./gradlew :tools:plugin:publishPlugin` publishes the IDE plugin.
-4. React Native: `npm login`, then `npm publish` in `sdk/react-native`.
-5. Flutter, once the libraries are on Maven Central, because the plugin downloads them from there:
+5. React Native: `npm login`, then `npm publish` in `sdk/react-native`.
+6. Flutter, once the libraries are on Maven Central, because the plugin downloads them from there:
    `./gradlew :sdk:peephole-core:flutterPackage`, then `flutter pub publish` in `sdk/flutter`.
 
-CI runs on Linux, so it doesn't build the IDE plugin, which needs Android Studio, or anything for iOS. `scripts/build-mac.sh` builds
-and tests the plugin; `./gradlew allTests` runs the iOS tests.
+CI doesn't build the IDE plugin, which needs Android Studio; `scripts/build-mac.sh` builds and tests it. It doesn't test
+iOS either, because macOS runners are hard to get: run `scripts/test-ios.sh` on a Mac, which runs the iOS tests and builds the sample.

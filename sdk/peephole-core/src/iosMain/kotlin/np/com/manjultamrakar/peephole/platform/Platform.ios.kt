@@ -107,10 +107,12 @@ internal actual fun decodeText(bytes: ByteArray, charset: String?, strict: Boole
         }
     }
     if (bytes.isEmpty()) return ""
-    val data = bytes.usePinned { NSData.create(bytes = it.addressOf(0), length = bytes.size.convert()) }
-    val text = NSString.create(data = data, encoding = encoding)?.toString()
+    val text = NSString.create(data = bytes.toNSData(), encoding = encoding)?.toString()
     return text ?: if (strict) null else bytes.decodeToString()
 }
+
+internal fun ByteArray.toNSData(): NSData =
+    if (isEmpty()) NSData() else usePinned { NSData.create(bytes = it.addressOf(0), length = size.convert()) }
 
 private const val UTF8: ULong = 4u
 

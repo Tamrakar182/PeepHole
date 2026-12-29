@@ -64,9 +64,9 @@ private const val MAX_ROWS = 1000
 fun DatabaseScreen(state: AppState) {
     val connected = state.status.state == ConnectionState.CONNECTED
     when {
-        state.key == null -> return EmptyState(Icons.Database, "No app selected", "Connect an Android app to browse and edit its databases while it runs.", "Set up an app" to { state.screen = Screen.CONNECT })
+        state.key == null -> return EmptyState(Icons.Database, "No app selected", "Connect an Android or iOS app to browse and edit its databases while it runs.", "Set up an app" to { state.screen = Screen.CONNECT })
         !connected -> return EmptyState(Icons.Database, "Waiting for the app…", state.status.message)
-        !state.supportsDatabase -> return EmptyState(Icons.Database, "Not available for this app", "Android apps need version 0.2.0 or newer of the Peephole library; iOS apps aren't supported yet.")
+        !state.supportsDatabase -> return EmptyState(Icons.Database, "Not available for this app", "Android apps need version 0.2.0 or newer of the Peephole library. React Native and Expo apps aren't supported yet.")
     }
     var databases by remember(state.key) { mutableStateOf<List<DbInfo>?>(null) }
     var tables by remember(state.key) { mutableStateOf(emptyMap<String, List<DbTable>>()) }

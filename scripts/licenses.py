@@ -8,6 +8,7 @@ OUT = ROOT / "tools/desktop/src/main/composeResources/files/licenses"
 CACHE = Path.home() / ".gradle/caches/modules-2/files-2.1"
 REPOS = ["https://repo1.maven.org/maven2", "https://dl.google.com/dl/android/maven2"]
 APACHE = "Apache-2.0"
+CHOICE_OF_APACHE = {"net.java.dev.jna:jna"}
 
 INIT = """
 if (gradle.parent == null) gradle.rootProject {
@@ -30,6 +31,8 @@ def fetch(url):
 
 
 def pom_license(g, a, v):
+    if f"{g}:{a}" in CHOICE_OF_APACHE:
+        return APACHE
     poms = list((CACHE / g / a / v).glob("*/*.pom"))
     text = poms[0].read_text("utf-8") if poms else ""
     for repo in REPOS if not text else []:

@@ -5,6 +5,8 @@ struct Demo {
     let run: () async throws -> String
 
     static let all = [
+        Demo(name: "Save with SwiftData") { try await Storage.addTrip() },
+        Demo(name: "Save with SQLite") { try Storage.addNote() },
         Demo(name: "GET, shared session") {
             let (data, response) = try await URLSession.shared.data(from: URL(string: "https://jsonplaceholder.typicode.com/posts/1")!)
             return "\(status(response)), \(data.count) bytes"

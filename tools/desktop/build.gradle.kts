@@ -30,6 +30,7 @@ dependencies {
     implementation(libs.compose.ui)
     implementation(libs.compose.resources)
     implementation(libs.compose.material3)
+    implementation(libs.jna)
     testImplementation(libs.junit)
     testImplementation(libs.kotlin.test)
     testImplementation(libs.compose.ui.test)

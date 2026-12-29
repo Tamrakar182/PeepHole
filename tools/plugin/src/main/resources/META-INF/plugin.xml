@@ -5,7 +5,7 @@
 
     <description><![CDATA[
     See your mobile app's network traffic live, and browse and edit its databases, in one tool window.
-    Works with Android, iOS, React Native, Expo and Flutter apps. Databases (Room and SQLite) are available on Android.
+    Works with Android, iOS, React Native, Expo and Flutter apps. Databases are available on Android (Room and SQLite) and iOS (SwiftData, Core Data and SQLite).
 
     <h3>Features</h3>
     <ul>
@@ -68,7 +68,7 @@ PeepholeRoom.register(database)
           <code>react-native-peephole/auto</code> first in your entry file.</li>
       <li><b>Flutter</b>: <code>flutter pub add peephole_flutter</code>, then call <code>Peephole.start()</code> first in
           <code>main()</code>.</li>
-      <li><b>iOS</b>: add the Swift package, built from source for now, and call <code>Peephole.start()</code> when the app starts.</li>
+      <li><b>iOS</b>: add the Swift package <code>https://github.com/Tamrakar182/PeepHole</code> in Xcode and call <code>Peephole.start()</code> when the app starts.</li>
     </ul>
     Simulators connect by themselves. Real devices on Wi-Fi need <i>Allow real devices on this network</i> in
     <b>Settings | Tools | Peephole</b>. See the <a href="https://github.com/Tamrakar182/PeepHole#readme">setup guide</a> for details.
