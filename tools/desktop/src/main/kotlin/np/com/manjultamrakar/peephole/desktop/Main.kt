@@ -42,6 +42,7 @@ fun main(args: Array<String>) {
                 if (isMac) {
                     for (name in listOf("fullWindowContent", "transparentTitleBar")) window.rootPane.putClientProperty("apple.awt.$name", true)
                     window.rootPane.putClientProperty("apple.awt.windowTitleVisible", false)
+                    MacWindow.watchSystemStrip(window)
                 }
             }
             val dark = when (state.theme) {
@@ -49,7 +50,7 @@ fun main(args: Array<String>) {
                 ThemeChoice.LIGHT -> false
                 ThemeChoice.DARK -> true
             }
-            PeepholeTheme(dark) { MainWindow(state, if (isMac) 28.dp else 0.dp) { content -> WindowDraggableArea { content() } } }
+            PeepholeTheme(dark) { MainWindow(state, if (isMac) 28.dp else 0.dp) { content -> if (isMac) MacTitleBar(content) else WindowDraggableArea { content() } } }
         }
     }
 }

@@ -9,6 +9,7 @@ androidx.navigationevent	1.1.1	Apache-2.0	apache-2.0	navigationevent, navigation
 androidx.savedstate	1.5.0	Apache-2.0	apache-2.0	savedstate, savedstate-compose
 Google Sans Flex		OFL-1.1	google-sans-flex	The app's font
 Libraries inside Skia		Various	skia-third-party	HarfBuzz, ICU, libpng and others
+net.java.dev.jna:jna	5.19.1	Apache-2.0	apache-2.0	
 OpenJDK		GPL-2.0 with Classpath Exception	openjdk	The Java runtime inside the packaged app
 org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose	2.9.6	Apache-2.0	apache-2.0	
 org.jetbrains.androidx.navigationevent:navigationevent-compose	1.1.0	Apache-2.0	apache-2.0	
