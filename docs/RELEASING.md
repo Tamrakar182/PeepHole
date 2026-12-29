@@ -5,7 +5,8 @@
    `pubspec.yaml`, `android/build.gradle.kts` and `ios/peephole_flutter.podspec` in `sdk/flutter`, and in the setup instructions in
    `README.md` and `plugin.xml`. If they didn't, leave those versions alone and skip Maven Central, npm and pub.dev below.
    If the desktop app's dependencies changed, run `scripts/licenses.py` to update the licenses it shows in Settings.
-   If the iOS library changed (`protocol`, `sdk/peephole-core` or `sdk/ios`), run `scripts/build-ios.sh` on a Mac, after setting the version.
+   If the iOS library changed (`protocol`, `sdk/peephole-core` or `sdk/ios`), run `scripts/test-ios.sh` and then `scripts/build-ios.sh` on a
+   Mac, after setting the version.
    It builds `build/ios/PeepholeCore.xcframework.zip` and writes its address and checksum to `Package.swift`. Commit that with the rest and
    keep the zip: another build has another checksum. If nothing changed, leave `Package.swift` alone; it keeps using the framework of
    the older release.
@@ -25,5 +26,5 @@
 6. Flutter, once the libraries are on Maven Central, because the plugin downloads them from there:
    `./gradlew :sdk:peephole-core:flutterPackage`, then `flutter pub publish` in `sdk/flutter`.
 
-CI doesn't build the IDE plugin, which needs Android Studio; `scripts/build-mac.sh` builds and tests it. `scripts/test-ios.sh` runs the iOS
-tests and builds the iOS sample, in CI and on a Mac.
+CI doesn't build the IDE plugin, which needs Android Studio; `scripts/build-mac.sh` builds and tests it. It doesn't test
+iOS either, because macOS runners are hard to get: run `scripts/test-ios.sh` on a Mac, which runs the iOS tests and builds the sample.
