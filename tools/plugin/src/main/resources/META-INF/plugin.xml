@@ -18,7 +18,7 @@
           and Expand All / Collapse All.</li>
       <li><b>Copy anything</b>: the body, the full request or response (start line, headers and body), the URL,
           or the request as a cURL command.</li>
-      <li><b>Databases</b>: browse, search, sort and edit Room / SQLite tables, run custom SQL, and view or copy
+      <li><b>Databases</b>: browse, search, sort and edit Room, SwiftData, Core Data and SQLite tables, run custom SQL, and view or copy
           JSON stored in cells.</li>
       <li><b>Multiple devices and apps</b>: pick any connected device, emulator or simulator, and any running app that uses the library.</li>
       <li><b>Filters</b> by type (REST / GraphQL / WebSocket), status and text; pause recording; clear;

@@ -10,18 +10,21 @@
    It builds `build/ios/PeepholeCore.xcframework.zip` and writes its address and checksum to `Package.swift`. Commit that with the rest and
    keep the zip: another build has another checksum. If nothing changed, leave `Package.swift` alone; it keeps using the framework of
    the older release.
-2. If you built the framework, run `scripts/publish-ios.sh` once the commit is on `main`. It uploads the zip to a draft release. This
+2. If you built the framework, run `scripts/publish-ios.sh` as soon as the commit is on `main`: the package can't be added from `main`
+   until the release is published. It uploads the zip to a draft release and needs a clean working tree. This
    has to happen before the tag, because the Release workflow stops when the framework is missing or isn't the one in `Package.swift`.
    Never replace the zip of a published release.
 3. When CI is green on `main`, tag that commit `v<version>` and push the tag. The Release workflow tests it and publishes the
-   release with the MCP server. The Swift package can be added from then on.
+   release with the MCP server. The Swift package can be added from then on. Try that in a new Xcode project: the sample uses the
+   local package.
 4. On a Mac, with the tag checked out (`git switch --detach v<version>`):
    - `scripts/publish-mac.sh` adds the Mac app and the IDE plugin to the release and updates
      [the Homebrew tap](https://github.com/Tamrakar182/homebrew-tap).
    - `./gradlew publishToMavenCentral` uploads the libraries. Then press **Publish** on the deployment at central.sonatype.com.
      Needs `mavenCentralUsername`, `mavenCentralPassword`, `signingInMemoryKey` and `signingInMemoryKeyPassword` in
      `~/.gradle/gradle.properties`.
-   - `JETBRAINS_MARKETPLACE_TOKEN=… ./gradlew :tools:plugin:publishPlugin` publishes the IDE plugin.
+   - `JETBRAINS_MARKETPLACE_TOKEN=… ./gradlew :tools:plugin:publishPlugin` publishes the IDE plugin. Skip it if nothing changed in what
+     the plugin does, and say in `CHANGELOG.md` which version stays on the Marketplace.
 5. React Native: `npm login`, then `npm publish` in `sdk/react-native`.
 6. Flutter, once the libraries are on Maven Central, because the plugin downloads them from there:
    `./gradlew :sdk:peephole-core:flutterPackage`, then `flutter pub publish` in `sdk/flutter`.

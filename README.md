@@ -8,7 +8,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 See the network traffic and databases of your mobile app while it runs: REST, GraphQL and WebSocket
-calls, Room, SwiftData and SQLite.
+calls, and Room, SwiftData, Core Data and SQLite databases.
 Works with Android, iOS, React Native, Expo and Flutter apps.
 
 Look at them in the **desktop app**, in **Android Studio**, or let a **coding agent** read them
@@ -46,12 +46,12 @@ Open Anyway. For Windows and Linux, [build it from source](#build-from-source).
 
 **2. Add the library to your app**
 
-| App                                             | Library                                             | Records                                        | Databases          |
-|-------------------------------------------------|-----------------------------------------------------|------------------------------------------------|--------------------|
-| [Android](#android)                             | `peephole-okhttp`, `peephole-ktor`, `peephole-room` | OkHttp (Retrofit, Apollo) and Ktor             | Room and SQLite    |
-| [iOS](#ios)                                     | `Peephole`, a Swift package                         | `URLSession` (Alamofire) and Ktor              | SwiftData, SQLite  |
-| [React Native and Expo](#react-native-and-expo) | `react-native-peephole`                             | `fetch`, `XMLHttpRequest` (axios), `WebSocket` | Not yet            |
-| [Flutter](#flutter)                             | `peephole_flutter`                                  | `dart:io` (`http`, `dio`), `WebSocket`         | SQLite, on Android |
+| App                                             | Library                                             | Records                                        | Databases                    |
+|-------------------------------------------------|-----------------------------------------------------|------------------------------------------------|------------------------------|
+| [Android](#android)                             | `peephole-okhttp`, `peephole-ktor`, `peephole-room` | OkHttp (Retrofit, Apollo) and Ktor             | Room and SQLite              |
+| [iOS](#ios)                                     | `Peephole`, a Swift package                         | `URLSession` (Alamofire) and Ktor              | SwiftData, Core Data, SQLite |
+| [React Native and Expo](#react-native-and-expo) | `react-native-peephole`                             | `fetch`, `XMLHttpRequest` (axios), `WebSocket` | Not yet                      |
+| [Flutter](#flutter)                             | `peephole_flutter`                                  | `dart:io` (`http`, `dio`), `WebSocket`         | SQLite, on Android           |
 
 **3. Run the app in a debug build**, open a tool, and choose the device and the app at the top.
 Emulators, simulators and Android
@@ -126,11 +126,10 @@ engine as well records every call twice.
 ## iOS
 
 For iOS 15 or newer. In Xcode, choose File → Add Package Dependencies, enter
-`https://github.com/Tamrakar182/PeepHole`, and add the
-`Peephole` library to your app. In a `Package.swift`, use the product `Peephole` of the package
-`PeepHole`. Version 0.3.1 and older can't
-be added this way; for those, or for changes of your
-own, [build the package from source](#build-from-source).
+`https://github.com/Tamrakar182/PeepHole`, and add the `Peephole` library to your app. In a
+`Package.swift`, use the product `Peephole` of the package `PeepHole`, from version 0.4.0. Older
+versions can't be added this way. For changes of your own,
+[build the package from source](#build-from-source).
 
 ```swift
 import Peephole
@@ -145,7 +144,7 @@ It records `URLSession` calls, so Alamofire too, and `URLSessionWebSocketTask` m
 **Databases**: SwiftData, Core Data and SQLite files (GRDB, SQLite.swift) in the app's Documents and
 Library folders are found by themselves. SwiftData and Core Data stores opened after
 `Peephole.start()` are found in app groups too; add other files there with
-`Peephole.addDatabase(at: url)`. `Peephole.Options.inspectDatabases = false` turns this off.
+`Peephole.addDatabase(at: url)`.
 
 SwiftData and Core Data stores show what the app has saved. You can edit cells and delete rows; that
 is saved through Core Data, with the model's validation and delete rules. A `@Query` refreshes by
@@ -161,8 +160,18 @@ A model `Trip` is the table `ZTRIP`. Dates are seconds since 2001, and can be en
 SELECT ZNAME, datetime(ZSTART + 978307200, 'unixepoch') FROM ZTRIP
 ```
 
-Not shown: in-memory stores and encrypted databases. If the app bundles its own SQLite, its files are
-read-only.
+Not shown: in-memory stores and the contents of encrypted databases. If the app bundles its own
+SQLite, its other SQLite files are read-only.
+
+**Options**: pass them to `start`:
+
+```swift
+var options = Peephole.Options()
+options.redactedHeaders = ["Authorization", "Cookie"]
+options.ignoredHosts = ["pinned.example.com"]
+options.inspectDatabases = false      // turns the Database tab off for this app
+Peephole.start(options)
+```
 
 Nothing has to be removed for the App Store: Xcode leaves the code out of release builds, and only
 an empty `PeepholeCore.framework` of
@@ -173,7 +182,8 @@ works only in those with
 
 Kotlin Multiplatform apps can use `PeepholePlugin` for Ktor and call `Peephole.start()` in debug
 builds. Use one of the two, or
-calls of Ktor's Darwin engine show up twice.
+calls of Ktor's Darwin engine show up twice. The Kotlin libraries are still at 0.3.0, which doesn't
+show databases on iOS.
 
 Not recorded: background sessions. Calls are made by Peephole's own session, so certificate pinning
 and client certificates
@@ -260,13 +270,15 @@ Copy as cURL, Copy Request / Copy Response (start line, headers and body), and E
 
 - *Data*: pick a table to page, search and sort (click a header). Double-click a cell to edit it;
   right-click to set
-  NULL or delete rows. *Auto-Refresh* follows changes made by the app.
+  NULL or delete rows. *Auto-Refresh* follows changes made by the app. For SwiftData and Core Data,
+  see [what can be edited](#ios).
 - *JSON*: cells holding JSON are marked `{}` and shown formatted beside the table. Right-click to
   copy the JSON
   formatted or compact, or whole rows as JSON, CSV or `INSERT` statements.
 - *SQL*: run any SQL with ⌘↩ / Ctrl+Enter (the selection, or everything). Statements separated by
   `;` run in one
-  transaction and are rolled back together on an error. Results show up to 1,000 rows.
+  transaction and are rolled back together on an error. Results show up to 1,000 rows. SwiftData and
+  Core Data stores can only be read with SQL.
 
 ## MCP server for coding agents
 
@@ -285,7 +297,8 @@ claude mcp add peephole -- peephole-mcp
 
 Other MCP clients start the same command over standard input and output.
 
-- Databases are read-only. `--allow-writes` adds a tool that can change them.
+- Databases are read-only. `--allow-writes` adds a tool that can change them with SQL, except
+  SwiftData and Core Data stores.
 - Agents see what the app sends and receives. `Authorization` and cookie headers are redacted by
   default, bodies are not.
 - Agents can't allow new devices; do that in the desktop app or Android Studio.
@@ -312,14 +325,15 @@ Package the desktop app with a JDK from a vendor such as Temurin, not Homebrew's
 libraries in `/opt/homebrew`, so the app
 wouldn't start on other Macs. To only try it on your own Mac, add
 `-Pcompose.desktop.packaging.checkJdkVendor=false`.
-macOS refuses versions below 1, so version 0.3.1 is packaged as 1.3.1 there.
+macOS refuses versions below 1, so version 0.4.0 is packaged as 1.4.0 there.
 
 ## Publish the Android Studio plugin manually
 
 Peephole is already on JetBrains Marketplace, so a new version is uploaded as an update to
 [its page](https://plugins.jetbrains.com/plugin/36219-peephole). You need Android Studio, at the
 `studioPath` in `gradle.properties`,
-and a JetBrains account that can manage the plugin.
+and a JetBrains account that can manage the plugin. A release that doesn't change what the plugin
+does can skip this.
 
 1. Set `versionName` in `gradle.properties`. Every upload needs a new version number.
 2. In `tools/plugin/build.gradle.kts`, add the version on top of `changeNotes`. In
@@ -353,7 +367,7 @@ see [docs/RELEASING.md](docs/RELEASING.md).
 
 - `protocol/`: messages between apps and tools (Kotlin Multiplatform: JVM and iOS)
 - `sdk/`: the libraries you add to an app. `peephole-core` has common, Android and iOS code; `ios/`
-  is the Swift part of the package,
+  is the Swift part of the package (test it with `scripts/test-ios.sh`),
   `react-native/` the npm package (test it with `npm test`), `flutter/` the Flutter plugin
   (`flutter test`). `protocol/samples` holds messages that all languages are tested with.
 - `tools/engine`: sessions, connections and export, shared by every tool. No UI and no IntelliJ
@@ -372,7 +386,7 @@ see [docs/RELEASING.md](docs/RELEASING.md).
 | Folder                              | App                         | Run it                                                                   |
 |-------------------------------------|-----------------------------|--------------------------------------------------------------------------|
 | `sample/`                           | Android, with every feature | `./gradlew :sample:installDebug`                                         |
-| `sample-ios/`                       | iOS, in Swift               | Open it in Xcode, after [building the Swift package](#build-from-source) |
+| `sample-ios/`                       | iOS 17, with SwiftData      | Open it in Xcode, after [building the Swift package](#build-from-source) |
 | [`sample-expo/`](sample-expo)       | Expo                        | See its README                                                           |
 | [`sample-flutter/`](sample-flutter) | Flutter                     | See its README                                                           |
 

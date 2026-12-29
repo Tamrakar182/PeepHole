@@ -4,10 +4,11 @@ The release workflow uses the section named after the version as the release not
 
 ## 0.4.0
 
-Update the tools and the Swift package. The libraries for Android, React Native and Flutter stay at 0.3.0.
+Update the Swift package, the Mac app and the MCP server. The libraries for Android, React Native and Flutter stay at 0.3.0. The IDE plugin on JetBrains Marketplace stays at 0.3.2, which shows the databases of iOS apps too.
 
 - The Swift package for iOS can be added in Xcode with the address of this repository. It downloads a built framework, so Gradle and a JDK are no longer needed.
-- The databases of iOS apps can be inspected: SwiftData, Core Data and other SQLite files. Edits to SwiftData and Core Data stores are saved through Core Data, so the app sees them.
+- The databases of iOS apps can be inspected: SwiftData, Core Data and other SQLite files. You can edit cells and delete rows. In SwiftData and Core Data stores that is saved through Core Data, so the app sees it; adding rows, relationships and changes with SQL aren't supported there.
+- `Peephole.addDatabase(at:)` adds a SQLite file from another folder, such as an app group, and `Peephole.Options.inspectDatabases` turns databases off.
 - In the Mac app, double-clicking anywhere in the title bar zooms the window, dragging it works with window tiling, and it no longer jumps while dragged.
 - The framework for iOS has a privacy manifest and is smaller.
 
