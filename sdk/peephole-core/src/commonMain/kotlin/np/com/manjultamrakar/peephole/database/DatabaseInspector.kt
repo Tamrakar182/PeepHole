@@ -78,7 +78,7 @@ internal class DatabaseInspector(private val discover: () -> List<DatabaseSource
             listOfNotNull(only),
         ) { (name, type, sql) -> found.add(Triple(name as String, type == "view", sql as String?)) }
         return found.map { (name, isView, sql) ->
-            DbTable(name, isView, columns(db, name), sql, isSystem = name in SYSTEM_TABLES)
+            DbTable(name, isView, columns(db, name), sql, isSystem = name in SYSTEM_TABLES || SYSTEM_PREFIXES.any(name::startsWith))
         }
     }
 
@@ -327,6 +327,10 @@ internal class DatabaseInspector(private val discover: () -> List<DatabaseSource
         const val CHUNK = 256 * 1024
         const val CELL_MAX = 16 * 1024 * 1024
         const val ROW_GONE = "The row no longer exists. Refresh and try again."
-        val SYSTEM_TABLES = setOf("android_metadata", "room_master_table")
+        val SYSTEM_TABLES = setOf(
+            "android_metadata", "room_master_table",
+            "Z_METADATA", "Z_MODELCACHE", "Z_PRIMARYKEY", "ACHANGE", "ATRANSACTION", "ATRANSACTIONSTRING",
+        )
+        val SYSTEM_PREFIXES = listOf("ANSCK")
     }
 }

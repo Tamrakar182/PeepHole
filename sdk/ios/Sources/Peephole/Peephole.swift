@@ -15,6 +15,8 @@ public enum Peephole {
         public var redactedHeaders: Set<String> = ["Authorization", "Proxy-Authorization", "Cookie", "Set-Cookie"]
         /// Hosts that are left alone, such as those with certificate pinning.
         public var ignoredHosts: Set<String> = []
+        /// Lets the tools read the app's SwiftData, Core Data and SQLite databases, and edit the SQLite ones.
+        public var inspectDatabases = true
 
         public init() {}
     }
@@ -30,12 +32,21 @@ public enum Peephole {
             maxFrameBytes: defaults.maxFrameBytes,
             redactHeaders: options.redactedHeaders,
             bufferSize: defaults.bufferSize,
-            inspectDatabases: defaults.inspectDatabases
+            inspectDatabases: options.inspectDatabases
         )
         InspectedURLProtocol.ignoredHosts = options.ignoredHosts
         InspectedURLProtocol.install()
         InspectedWebSockets.install()
+        InspectedStores.install()
         PeepholeCore.Peephole.shared.start(config: config, host: options.host, port: PeepholeCore.Peephole.shared.DEFAULT_PORT)
+        #endif
+    }
+
+    /// Adds a SQLite file outside Documents and Library, such as one in an app group. SwiftData and Core Data stores
+    /// opened after `start()` are found anywhere.
+    public static func addDatabase(at url: URL) {
+        #if DEBUG && !arch(x86_64)
+        PeepholeCore.Peephole.shared.addDatabaseFile(path: url.path)
         #endif
     }
 }

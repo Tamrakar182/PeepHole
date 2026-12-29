@@ -23,6 +23,20 @@ jobs:
           [[ $GITHUB_REF_NAME == "v$version" ]] || { echo "::error::The tag is $GITHUB_REF_NAME but the version is $version."; exit 1; }
           awk -v v="$version" '/^## /{on = ($2 == v); next} on' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
           grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.md" || { echo "::error::CHANGELOG.md has nothing for $version."; exit 1; }
+      - name: Check the framework of the Swift package
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          url=$(sed -n 's/.*url: "\(.*\)".*/\1/p' Package.swift)
+          sum=$(sed -n 's/.*checksum: "\(.*\)".*/\1/p' Package.swift)
+          zip=$RUNNER_TEMP/framework.zip
+          if [[ $url == */download/$GITHUB_REF_NAME/* ]]; then
+            gh release download "$GITHUB_REF_NAME" --pattern "$(basename "$url")" --output "$zip" || { echo "::error::The draft release has no framework. Run scripts/publish-ios.sh."; exit 1; }
+          else
+            curl -fsSL "$url" -o "$zip" || { echo "::error::Package.swift points to $url, which isn't published. Run scripts/build-ios.sh."; exit 1; }
+          fi
+          echo "$sum  $zip" | sha256sum --check
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
@@ -40,4 +54,9 @@ jobs:
           version=$(scripts/version.sh)
           mkdir dist
           cp "tools/mcp/build/distributions/peephole-mcp-$version.zip" dist/
-          gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --title "Peephole $version" --notes-file "$RUNNER_TEMP/notes.md"
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" dist/* --clobber
+            gh release edit "$GITHUB_REF_NAME" --draft=false --verify-tag --title "Peephole $version" --notes-file "$RUNNER_TEMP/notes.md"
+          else
+            gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --title "Peephole $version" --notes-file "$RUNNER_TEMP/notes.md"
+          fi

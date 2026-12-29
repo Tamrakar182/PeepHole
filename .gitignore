@@ -7,3 +7,4 @@ local.properties
 .DS_Store
 .intellijPlatform/
 sdk/ios/Frameworks/
+.build/

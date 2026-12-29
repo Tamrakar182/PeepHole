@@ -2,6 +2,16 @@
 
 The release workflow uses the section named after the version as the release notes.
 
+## Unreleased
+
+- The Swift package for iOS can be added in Xcode with the address of this repository. It downloads a built framework, so Gradle and a JDK are no longer needed.
+- The databases of iOS apps can be inspected: SwiftData and Core Data stores read-only, other SQLite files with editing.
+- The framework for iOS has a privacy manifest and is smaller.
+
+## 0.3.2
+
+Only the IDE plugin, on JetBrains Marketplace: an internal API of older IDE versions was replaced with a public one.
+
 ## 0.3.1
 
 Update the IDE plugin and the Mac app. The libraries for Android, iOS, React Native and Flutter didn't change and stay at 0.3.0.

@@ -5,7 +5,7 @@
 
     <description><![CDATA[
     See your mobile app's network traffic live, and browse and edit its databases, in one tool window.
-    Works with Android, iOS, React Native, Expo and Flutter apps. Databases (Room and SQLite) are available on Android.
+    Works with Android, iOS, React Native, Expo and Flutter apps. Databases are available on Android (Room and SQLite) and iOS (SwiftData, Core Data and SQLite).
 
     <h3>Features</h3>
     <ul>

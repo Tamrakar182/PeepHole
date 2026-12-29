@@ -4,6 +4,7 @@ import np.com.manjultamrakar.peephole.core.AppleDevice
 import np.com.manjultamrakar.peephole.core.EventHub
 import np.com.manjultamrakar.peephole.core.HubConnection
 import np.com.manjultamrakar.peephole.core.LIBRARY_VERSION
+import np.com.manjultamrakar.peephole.database.AppleDatabases
 import np.com.manjultamrakar.peephole.database.DatabaseSource
 import np.com.manjultamrakar.peephole.platform.Lock
 import np.com.manjultamrakar.peephole.platform.logLine
@@ -15,7 +16,8 @@ import kotlin.concurrent.Volatile
 
 /** Call [start] in debug builds before the first network call. Swift apps use the `Peephole` package instead. */
 actual object Peephole {
-    private val hub = EventHub { emptyList() }
+    private val files = AppleDatabases()
+    private val hub = EventHub(files::discover)
     private val lock = Lock()
     private var connection: HubConnection? = null
 
@@ -81,7 +83,10 @@ actual object Peephole {
         if (started) hub.emit(event)
     }
 
-    /** Only databases registered here can be inspected on iOS. */
+    /** Adds a SQLite file outside Documents and Library, such as one in an app group. Others are found by themselves. */
+    fun addDatabaseFile(path: String) = files.add(path)
+
+    /** Exposes a database through the app's own connection. Not needed for SQLite files. */
     actual fun registerDatabase(source: DatabaseSource) = hub.databases.register(source)
 
     actual fun unregisterDatabase(name: String) = hub.databases.unregister(name)
