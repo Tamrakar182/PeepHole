@@ -15,7 +15,7 @@ public enum Peephole {
         public var redactedHeaders: Set<String> = ["Authorization", "Proxy-Authorization", "Cookie", "Set-Cookie"]
         /// Hosts that are left alone, such as those with certificate pinning.
         public var ignoredHosts: Set<String> = []
-        /// Lets the tools read the app's SwiftData, Core Data and SQLite databases, and edit the SQLite ones.
+        /// Lets the tools read and edit the app's SwiftData, Core Data and SQLite databases.
         public var inspectDatabases = true
 
         public init() {}

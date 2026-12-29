@@ -5,7 +5,7 @@ The release workflow uses the section named after the version as the release not
 ## Unreleased
 
 - The Swift package for iOS can be added in Xcode with the address of this repository. It downloads a built framework, so Gradle and a JDK are no longer needed.
-- The databases of iOS apps can be inspected: SwiftData and Core Data stores read-only, other SQLite files with editing.
+- The databases of iOS apps can be inspected: SwiftData, Core Data and other SQLite files. Edits to SwiftData and Core Data stores are saved through Core Data, so the app sees them.
 - The framework for iOS has a privacy manifest and is smaller.
 
 ## 0.3.2

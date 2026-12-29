@@ -1,3 +1,4 @@
+import SwiftData
 import SwiftUI
 
 struct ContentView: View {
@@ -11,6 +12,7 @@ struct ContentView: View {
                         Button(demo.name) { Task { await run(demo) } }
                     }
                 }
+                if let container = try? Storage.trips.get() { TripList().modelContainer(container) }
                 Section("What the app received") {
                     ForEach(Array(log.enumerated()), id: \.offset) { Text($0.element).font(.footnote.monospaced()) }
                 }
@@ -29,5 +31,17 @@ struct ContentView: View {
         do { result = try await demo.run() } catch { result = "failed: \(error.localizedDescription)" }
         print("\(demo.name): \(result)")
         log.insert("\(demo.name): \(result)", at: 0)
+    }
+}
+
+private struct TripList: View {
+    @Query(sort: \Trip.start) private var trips: [Trip]
+
+    var body: some View {
+        Section("Trips") {
+            ForEach(trips) { trip in
+                LabeledContent(trip.name, value: trip.start.formatted())
+            }
+        }
     }
 }

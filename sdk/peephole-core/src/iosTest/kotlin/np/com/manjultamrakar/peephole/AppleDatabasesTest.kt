@@ -4,6 +4,8 @@ package np.com.manjultamrakar.peephole
 
 import kotlinx.cinterop.ExperimentalForeignApi
 import np.com.manjultamrakar.peephole.database.AppleDatabases
+import np.com.manjultamrakar.peephole.database.AppleStoreEditor
+import np.com.manjultamrakar.peephole.database.AppleStoreRow
 import np.com.manjultamrakar.peephole.database.DatabaseInspector
 import np.com.manjultamrakar.peephole.database.SystemSQLite
 import np.com.manjultamrakar.peephole.protocol.DbInfo
@@ -106,8 +108,53 @@ class AppleDatabasesTest {
         assertIs<DbResult.Executed>(run("app.db", "VACUUM"))
     }
 
+    private class Editor(private val problem: String? = null) : AppleStoreEditor {
+        val calls = ArrayList<String>()
+        override var isOpen = true
+        override val readOnlyReason: String? = null
+
+        override fun update(row: AppleStoreRow, column: String, value: Any?): String? {
+            calls += "${row.entity} ${row.id} $column = $value"
+            return problem
+        }
+
+        override fun delete(rows: List<AppleStoreRow>): String? {
+            calls += rows.joinToString { "${it.entity} ${it.id}" }
+            return problem
+        }
+    }
+
     @Test
-    fun neverChangesACoreDataStore() {
+    fun editsACoreDataStoreThroughTheApp() {
+        val file = "Library/Application Support/default.store"
+        create(
+            file, "CREATE TABLE ZTRIP (Z_PK INTEGER PRIMARY KEY, Z_ENT INTEGER, ZNAME VARCHAR)", "CREATE TABLE Z_METADATA (Z_VERSION INTEGER)",
+            "CREATE TABLE Z_PRIMARYKEY (Z_ENT INTEGER PRIMARY KEY, Z_NAME VARCHAR)", "CREATE TABLE Z_1TAGS (Z_1TRIPS INTEGER)",
+            "INSERT INTO Z_PRIMARYKEY VALUES (1, 'Trip'), (2, 'LongTrip')", "INSERT INTO ZTRIP VALUES (1, 1, 'Pokhara'), (2, 2, 'Mustang')",
+            "INSERT INTO Z_1TAGS VALUES (1)",
+        )
+        fun update(id: Long, table: String = "ZTRIP") =
+            inspector.handle(DbRequest.Update("default.store", table, listOf(DbValue.Integer(id)), "ZNAME", DbValue.Text("new")))
+        val closed = Editor()
+        val open = Editor()
+        databases.add("$home/$file", open)
+        databases.add("$home/$file", closed)
+        closed.isOpen = false
+        assertNull(list().single().readOnlyReason)
+        assertEquals(DbResult.Changed(1), update(2))
+        assertEquals(DbResult.Changed(2), inspector.handle(DbRequest.Delete("default.store", "ZTRIP", listOf(1L, 2L).map { listOf(DbValue.Integer(it)) })))
+        assertEquals(listOf("LongTrip 2 ZNAME = new", "Trip 1, LongTrip 2"), open.calls)
+        assertIs<DbResult.Error>(update(3))
+        assertIs<DbResult.Error>(update(1, "Z_1TAGS"))
+        assertIs<DbResult.Error>(inspector.handle(DbRequest.Insert("default.store", "ZTRIP", emptyMap())))
+        assertIs<DbResult.Error>(run("default.store", "DELETE FROM ZTRIP"))
+        assertEquals(2, open.calls.size)
+        databases.add("$home/$file", Editor("no"))
+        assertEquals(DbResult.Error("no"), update(1))
+    }
+
+    @Test
+    fun neverChangesACoreDataStoreItself() {
         create(
             "Library/Application Support/default.store",
             "CREATE TABLE ZTRIP (Z_PK INTEGER PRIMARY KEY, ZNAME VARCHAR)", "CREATE TABLE Z_METADATA (Z_VERSION INTEGER)", "INSERT INTO ZTRIP VALUES (1, 'Pokhara')",

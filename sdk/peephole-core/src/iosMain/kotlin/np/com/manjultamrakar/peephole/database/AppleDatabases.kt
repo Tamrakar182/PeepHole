@@ -14,10 +14,25 @@ import platform.Foundation.NSURL
 internal class AppleDatabases(private val home: String = NSHomeDirectory()) {
     private val lock = Lock()
     private val added = LinkedHashSet<String>()
+    private val editors = HashMap<String, List<AppleStoreEditor>>()
 
     fun add(path: String) {
         lock.withLock { added += canonicalPath(path) }
     }
+
+    fun add(path: String, editor: AppleStoreEditor) {
+        add(path)
+        lock.withLock { editors[canonicalPath(path)] = openEditors(canonicalPath(path)) + editor }
+    }
+
+    private fun openEditors(path: String) = editors[path].orEmpty().filter { it.isOpen }
+
+    private fun source(name: String, path: String, content: Content, bundled: Boolean): DatabaseSource =
+        if (content == Content.CORE_DATA) {
+            CoreDataSource(name, path, lock.withLock { openEditors(path) }.lastOrNull())
+        } else {
+            AppleFileSource(name, path, content, bundled)
+        }
 
     fun discover(): List<DatabaseSource> {
         val explicit = lock.withLock { added.toList() }.filter { fileSize(it) >= 0 }
@@ -26,7 +41,7 @@ internal class AppleDatabases(private val home: String = NSHomeDirectory()) {
         val bundled = SystemSQLite.appBundlesItsOwn
         val contents = explicit.associateWith { inspect(it, bundled) } +
             found.associateWith { inspect(it, bundled) }.filter { (path, content) -> content != Content.UNREADABLE || hasDatabaseExtension(path) }
-        return contents.map { (path, content) -> AppleFileSource(shortestUniqueName(path, contents.keys), path, content, bundled) }
+        return contents.map { (path, content) -> source(shortestUniqueName(path, contents.keys), path, content, bundled) }
     }
 
     private fun filesIn(folder: String, skipped: Set<String> = emptySet()): List<String> {
@@ -91,20 +106,16 @@ private class AppleFileSource(
     private val content: Content,
     private val bundledSQLite: Boolean,
 ) : DatabaseSource {
-    override val kind: String get() = if (content == Content.CORE_DATA) "SwiftData / Core Data" else "SQLite file"
+    override val kind: String get() = "SQLite file"
 
     override val readOnlyReason: String?
-        get() = when {
-            content == Content.CORE_DATA -> "SwiftData and Core Data keep their own copy of this data, so editing the file could lose changes. Change it in the app."
-            bundledSQLite -> "This app bundles its own SQLite, so editing the file here could corrupt it."
-            else -> null
-        }
+        get() = "This app bundles its own SQLite, so editing the file here could corrupt it.".takeIf { bundledSQLite }
 
     override val unavailableReason: String? get() = "Encrypted or not a SQLite database.".takeIf { content == Content.UNREADABLE }
 
     override fun <T> use(mode: AccessMode, block: (DatabaseSession) -> T): T {
         unavailableReason?.let { throw IllegalStateException(it) }
-        return SystemSQLite.connect(path, readOnly = bundledSQLite && content != Content.CORE_DATA) { db ->
+        return SystemSQLite.connect(path, readOnly = bundledSQLite) { db ->
             if (readOnlyReason != null) db.execute("PRAGMA query_only = 1")
             if (mode == AccessMode.WRITE) db.transaction { block(db) } else block(db)
         }

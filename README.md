@@ -147,8 +147,15 @@ Library folders are found by themselves. SwiftData and Core Data stores opened a
 `Peephole.start()` are found in app groups too; add other files there with
 `Peephole.addDatabase(at: url)`. `Peephole.Options.inspectDatabases = false` turns this off.
 
-SwiftData and Core Data stores are read-only and show what the app has saved. A model `Trip` is the
-table `ZTRIP`, and dates are seconds since 2001:
+SwiftData and Core Data stores show what the app has saved. You can edit cells and delete rows; that
+is saved through Core Data, with the model's validation and delete rules. A `@Query` refreshes by
+itself, a `@FetchRequest` if `automaticallyMergesChangesFromParent` is on. If the app has unsaved
+changes to the same object, they can overwrite yours. The store has to be opened after
+`Peephole.start()`. Adding rows, relationships, `Codable` and transformable values, and changes with
+SQL aren't supported.
+
+A model `Trip` is the table `ZTRIP`. Dates are seconds since 2001, and can be entered as
+`2026-01-31 18:30:00` in UTC:
 
 ```sql
 SELECT ZNAME, datetime(ZSTART + 978307200, 'unixepoch') FROM ZTRIP

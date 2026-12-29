@@ -22,7 +22,7 @@ final class Stop {
 }
 
 enum Storage {
-    private static let trips = Result { try ModelContainer(for: Trip.self) }
+    static let trips = Result { try ModelContainer(for: Trip.self) }
 
     @MainActor
     static func addTrip() throws -> String {

@@ -5,6 +5,7 @@ import np.com.manjultamrakar.peephole.core.EventHub
 import np.com.manjultamrakar.peephole.core.HubConnection
 import np.com.manjultamrakar.peephole.core.LIBRARY_VERSION
 import np.com.manjultamrakar.peephole.database.AppleDatabases
+import np.com.manjultamrakar.peephole.database.AppleStoreEditor
 import np.com.manjultamrakar.peephole.database.DatabaseSource
 import np.com.manjultamrakar.peephole.platform.Lock
 import np.com.manjultamrakar.peephole.platform.logLine
@@ -85,6 +86,9 @@ actual object Peephole {
 
     /** Adds a SQLite file outside Documents and Library, such as one in an app group. Others are found by themselves. */
     fun addDatabaseFile(path: String) = files.add(path)
+
+    /** Used by the `Peephole` Swift package. Not for direct use. */
+    fun addStore(path: String, editor: AppleStoreEditor) = files.add(path, editor)
 
     /** Exposes a database through the app's own connection. Not needed for SQLite files. */
     actual fun registerDatabase(source: DatabaseSource) = hub.databases.register(source)

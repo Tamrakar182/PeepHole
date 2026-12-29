@@ -2,6 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 ./gradlew :protocol:iosSimulatorArm64Test :sdk:peephole-{core,ktor}:iosSimulatorArm64Test :sdk:peephole-core:swiftPackage --continue
+(cd sdk/ios && xcodebuild test -quiet -scheme Peephole -destination 'platform=iOS Simulator,name=iPhone 17' -derivedDataPath ../../build/test-ios)
 sample() {
   xcodebuild build -quiet -project sample-ios/PeepholeSample.xcodeproj -scheme PeepholeSample -derivedDataPath build/sample-ios \
     CODE_SIGNING_ALLOWED=NO "$@"

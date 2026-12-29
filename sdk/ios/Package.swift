@@ -8,5 +8,6 @@ let package = Package(
     targets: [
         .binaryTarget(name: "PeepholeCore", path: "Frameworks/PeepholeCore.xcframework"),
         .target(name: "Peephole", dependencies: ["PeepholeCore"]),
+        .testTarget(name: "PeepholeTests", dependencies: ["Peephole"]),
     ]
 )
