@@ -11,8 +11,8 @@ See the network traffic and databases of your mobile app while it runs: REST, Gr
 calls, and Room, SwiftData, Core Data and SQLite databases.
 Works with Android, iOS, React Native, Expo and Flutter apps.
 
-Look at them in the **desktop app**, in **Android Studio**, or let a **coding agent** read them
-through the MCP server. All three
+Look at them in the **desktop app** for Mac and Windows, in **Android Studio** or **VS Code**, or let
+a **coding agent** read them through the MCP server. All of them
 can run at the same time. Traffic goes straight from your device to your computer, never through
 logcat.
 
@@ -37,12 +37,15 @@ logcat.
 | Tool                                     | Install                                                                 |
 |------------------------------------------|-------------------------------------------------------------------------|
 | Desktop app, for Macs with Apple silicon | `brew install --cask tamrakar182/tap/peephole-app`                      |
+| Desktop app, for Windows (x64)           | The `.msi` of the [latest release](https://github.com/Tamrakar182/PeepHole/releases/latest) |
+| VS Code 1.100 or newer                   | The `.vsix` for your system from the [latest release](https://github.com/Tamrakar182/PeepHole/releases/latest), with *Extensions: Install from VSIX…* |
 | Android Studio 2025.3 or newer           | **Peephole** in Settings → Plugins → Marketplace                        |
 | MCP server for coding agents             | Part of the desktop app, or `brew install tamrakar182/tap/peephole-mcp` |
 
 Apple hasn't checked the desktop app, so macOS blocks it the first time: allow it in System
 Settings → Privacy & Security →
-Open Anyway. For Windows and Linux, [build it from source](#build-from-source).
+Open Anyway. The Windows installer isn't signed: if SmartScreen stops it, choose More info → Run
+anyway. For Linux, [build it from source](#build-from-source).
 
 **2. Add the library to your app**
 
@@ -243,7 +246,8 @@ isolates.
 
 Turn on *Allow real devices on this network* in the settings of the desktop app, or in Settings →
 Tools → Peephole in Android
-Studio. Allow the device when the tool asks. The device and the computer have to be on the same
+Studio. In VS Code, run *Peephole: Allow or Block Real Devices on This Network*. If the Windows
+Firewall asks, allow private networks. Allow the device when the tool asks. The device and the computer have to be on the same
 network.
 
 - **Android** (native and Flutter): not needed, they connect over USB debugging.
@@ -289,6 +293,12 @@ Claude Code, with the desktop app:
 claude mcp add peephole -- /Applications/Peephole.app/Contents/MacOS/Peephole mcp
 ```
 
+on Windows, in Command Prompt (the Connect page of the app shows the full path):
+
+```
+claude mcp add peephole -- "%LOCALAPPDATA%\Peephole\Peephole.exe" mcp
+```
+
 or with the `peephole-mcp` formula:
 
 ```
@@ -309,6 +319,8 @@ Other MCP clients start the same command over standard input and output.
 ./gradlew :tools:desktop:run                               # the desktop app
 ./gradlew :tools:desktop:packageDistributionForCurrentOS   # dmg, msi or deb, for the system it runs on
 ./gradlew :tools:mcp:installDist                           # tools/mcp/build/install/peephole-mcp/bin/peephole-mcp, needs Java 21
+scripts/build-windows.sh                                   # the Windows installer, in Git Bash on Windows
+scripts/build-vscode.sh darwin-arm64                       # the VS Code extension for one system, or for all without a name
 ./gradlew :tools:plugin:runIde                             # the plugin, in a sandbox Android Studio
 ./gradlew :tools:plugin:buildPlugin                        # tools/plugin/build/distributions/peephole-<version>.zip
 ./gradlew :sdk:peephole-core:swiftPackage                  # the Swift package, needs a Mac with Xcode
@@ -379,6 +391,8 @@ see [docs/RELEASING.md](docs/RELEASING.md).
 - `tools/mcp`: the MCP server. Also part of the desktop app.
 - `tools/desktop`: the desktop app (Compose).
 - `tools/plugin`: the Android Studio plugin.
+- `tools/vscode`: the VS Code extension (TypeScript). It starts `tools/bridge`, which offers the engine as
+  JSON lines over standard input and output.
 - `sample/`, `sample-ios/`, `sample-expo/`, `sample-flutter/`: sample apps.
 
 ## Samples

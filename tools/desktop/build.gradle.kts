@@ -58,6 +58,7 @@ compose.desktop {
                 iconFile = file("icons/peephole.ico")
                 menuGroup = "Peephole"
                 shortcut = true
+                perUserInstall = true
                 upgradeUuid = "6f0a3c0e-52c7-4a55-9d1c-3b7c1b2f4e61"
             }
             linux { iconFile = file("icons/peephole.png") }

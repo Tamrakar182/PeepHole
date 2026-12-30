@@ -61,6 +61,7 @@ import np.com.manjultamrakar.peephole.engine.model.SessionKey
 import np.com.manjultamrakar.peephole.transport.hub.HubSettings
 
 val isMac = System.getProperty("os.name").startsWith("Mac")
+val isWindows = System.getProperty("os.name").startsWith("Windows")
 val SHORTCUT_KEY = if (isMac) "⌘" else "Ctrl"
 
 @Composable
@@ -290,7 +291,7 @@ private fun Settings(state: AppState) {
     Group("Devices") {
         GroupRow(
             "Allow real devices on this network",
-            "Simulators always can connect. Every new device must be allowed first. Traffic is sent unencrypted, so use a network you trust. Also applies to Android Studio.",
+            "Simulators always can connect. Every new device must be allowed first. Traffic is sent unencrypted, so use a network you trust. Also applies to Android Studio and VS Code.",
             Modifier.toggleable(wifi, role = Role.Switch, onValueChange = ::allowWifi),
         ) { Switch(wifi, onCheckedChange = null) }
         GroupRow("Android SDK", "Path of adb or the SDK folder") {

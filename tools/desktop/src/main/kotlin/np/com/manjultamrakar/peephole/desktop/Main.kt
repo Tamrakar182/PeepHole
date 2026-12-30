@@ -2,6 +2,7 @@ package np.com.manjultamrakar.peephole.desktop
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.window.WindowDraggableArea
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -50,6 +51,7 @@ fun main(args: Array<String>) {
                 ThemeChoice.LIGHT -> false
                 ThemeChoice.DARK -> true
             }
+            if (isWindows) LaunchedEffect(dark) { WindowsTitleBar.setDark(window, dark) }
             PeepholeTheme(dark) { MainWindow(state, if (isMac) 28.dp else 0.dp) { content -> if (isMac) MacTitleBar(content) else WindowDraggableArea { content() } } }
         }
     }
