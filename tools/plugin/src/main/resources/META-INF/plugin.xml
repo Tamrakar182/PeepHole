@@ -32,16 +32,16 @@
     <ol>
       <li>Add the libraries to your app's <code>build.gradle.kts</code>:
 <pre>
-debugImplementation("np.com.manjultamrakar:peephole-okhttp:0.3.0")
-releaseImplementation("np.com.manjultamrakar:peephole-okhttp-noop:0.3.0")
+debugImplementation("np.com.manjultamrakar:peephole-okhttp:0.6.0")
+releaseImplementation("np.com.manjultamrakar:peephole-okhttp-noop:0.6.0")
 
 // Ktor:
-debugImplementation("np.com.manjultamrakar:peephole-ktor:0.3.0")
-releaseImplementation("np.com.manjultamrakar:peephole-ktor-noop:0.3.0")
+debugImplementation("np.com.manjultamrakar:peephole-ktor:0.6.0")
+releaseImplementation("np.com.manjultamrakar:peephole-ktor-noop:0.6.0")
 
 // Room:
-debugImplementation("np.com.manjultamrakar:peephole-room:0.3.0")
-releaseImplementation("np.com.manjultamrakar:peephole-room-noop:0.3.0")
+debugImplementation("np.com.manjultamrakar:peephole-room:0.6.0")
+releaseImplementation("np.com.manjultamrakar:peephole-room-noop:0.6.0")
 </pre></li>
       <li>Hook up your client:
 <pre>

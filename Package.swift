@@ -8,8 +8,8 @@ let package = Package(
     targets: [
         .binaryTarget(
             name: "PeepholeCore",
-            url: "https://github.com/Tamrakar182/PeepHole/releases/download/v0.4.0/PeepholeCore.xcframework.zip",
-            checksum: "f1ce92c79248e39d73d2fc32bbce81290de0f37ddd9ab6ee0fc0118569f62ebf"
+            url: "https://github.com/Tamrakar182/PeepHole/releases/download/v0.6.0/PeepholeCore.xcframework.zip",
+            checksum: "8f3f2509a016e792b233a12a87a54017817ed214109a516e14157185982e80c8"
         ),
         .target(name: "Peephole", dependencies: ["PeepholeCore"], path: "sdk/ios/Sources/Peephole"),
     ]

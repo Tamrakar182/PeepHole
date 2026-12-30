@@ -1,6 +1,6 @@
 {
   "name": "react-native-peephole",
-  "version": "0.3.0",
+  "version": "0.6.0",
   "description": "Shows the network traffic of React Native and Expo apps in the Peephole tools. JavaScript only, so it works in Expo Go.",
   "license": "MIT",
   "author": "Manjul Tamrakar (https://manjultamrakar.com.np)",

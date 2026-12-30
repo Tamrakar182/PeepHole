@@ -68,14 +68,14 @@ your app uses:
 
 ```kotlin
 dependencies {
-    debugImplementation("np.com.manjultamrakar:peephole-okhttp:0.3.0")
-    releaseImplementation("np.com.manjultamrakar:peephole-okhttp-noop:0.3.0")
+    debugImplementation("np.com.manjultamrakar:peephole-okhttp:0.6.0")
+    releaseImplementation("np.com.manjultamrakar:peephole-okhttp-noop:0.6.0")
     // Ktor:
-    debugImplementation("np.com.manjultamrakar:peephole-ktor:0.3.0")
-    releaseImplementation("np.com.manjultamrakar:peephole-ktor-noop:0.3.0")
+    debugImplementation("np.com.manjultamrakar:peephole-ktor:0.6.0")
+    releaseImplementation("np.com.manjultamrakar:peephole-ktor-noop:0.6.0")
     // Room:
-    debugImplementation("np.com.manjultamrakar:peephole-room:0.3.0")
-    releaseImplementation("np.com.manjultamrakar:peephole-room-noop:0.3.0")
+    debugImplementation("np.com.manjultamrakar:peephole-room:0.6.0")
+    releaseImplementation("np.com.manjultamrakar:peephole-room-noop:0.6.0")
 }
 ```
 
@@ -185,8 +185,7 @@ works only in those with
 
 Kotlin Multiplatform apps can use `PeepholePlugin` for Ktor and call `Peephole.start()` in debug
 builds. Use one of the two, or
-calls of Ktor's Darwin engine show up twice. The Kotlin libraries are still at 0.3.0, which doesn't
-show databases on iOS.
+calls of Ktor's Darwin engine show up twice.
 
 Not recorded: background sessions. Calls are made by Peephole's own session, so certificate pinning
 and client certificates

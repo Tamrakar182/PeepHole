@@ -41,7 +41,14 @@ internal class Hub(port: Int, private val settings: HubSettings) : Closeable {
 
     private val approvedWithoutKey: MutableSet<Pair<String, String>> = ConcurrentHashMap.newKeySet()
 
-    fun start() = thread("Peephole hub") {
+    @Volatile
+    private var acceptor: Thread? = null
+
+    fun start() {
+        acceptor = thread("Peephole hub") { accept() }
+    }
+
+    private fun accept() {
         while (!server.isClosed) {
             val socket = try {
                 server.accept()
@@ -62,6 +69,7 @@ internal class Hub(port: Int, private val settings: HubSettings) : Closeable {
 
     override fun close() {
         server.close()
+        acceptor?.join(CLOSE_TIMEOUT_MS)
         pending.values.forEach { it.decided.countDown() }
         sockets.forEach { it.close() }
     }
@@ -197,8 +205,9 @@ internal class Hub(port: Int, private val settings: HubSettings) : Closeable {
         return null
     }
 
-    private fun thread(name: String, block: () -> Unit) {
-        Thread(block, name).apply { isDaemon = true }.start()
+    private fun thread(name: String, block: () -> Unit) = Thread(block, name).apply {
+        isDaemon = true
+        start()
     }
 
     companion object {
@@ -206,6 +215,7 @@ internal class Hub(port: Int, private val settings: HubSettings) : Closeable {
         const val TOOL_PREFIX = "PEEPHOLE "
 
         private const val TIMEOUT_MS = 20_000
+        private const val CLOSE_TIMEOUT_MS = 1_000L
         private const val MAX_PENDING = 10
         private const val MAX_LINE = 8 * 1024
         private val IPV4 = Regex("\\d{1,3}(\\.\\d{1,3}){3}")

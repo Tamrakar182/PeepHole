@@ -54,6 +54,11 @@ intellijPlatform {
         name = "Peephole"
         version = project.version.toString()
         changeNotes = """
+            <h3>0.6.0</h3>
+            <ul>
+              <li><b>Throttling</b>: slow down the app's HTTP calls to 4G, 3G or 2G, or make them fail as if the device was offline. Needs version 0.6.0 of the libraries in your app.</li>
+              <li>Select several WebSocket messages by dragging over them, and copy them or the whole conversation.</li>
+            </ul>
             <h3>0.5.0</h3>
             <ul>
               <li>No changes in the plugin. Peephole is now also available for VS Code and as a Windows app.</li>

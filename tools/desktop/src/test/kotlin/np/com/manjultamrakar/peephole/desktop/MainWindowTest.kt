@@ -18,6 +18,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
+import java.awt.GraphicsEnvironment
 import java.awt.Toolkit
 import java.awt.datatransfer.DataFlavor
 import java.awt.datatransfer.StringSelection
@@ -210,6 +211,12 @@ class MainWindowTest {
         }
         appears("2 of 2 messages selected")
         picture("websocket-selection")
+        if (!GraphicsEnvironment.isHeadless()) copiesTheSelection()
+        row.performClick()
+        gone("messages selected")
+    }
+
+    private fun ComposeUiTest.copiesTheSelection() {
         val clipboard = Toolkit.getDefaultToolkit().systemClipboard
         val before = runCatching { clipboard.getData(DataFlavor.stringFlavor) as String }.getOrNull()
         try {
@@ -219,8 +226,6 @@ class MainWindowTest {
         } finally {
             before?.let { clipboard.setContents(StringSelection(it), null) }
         }
-        row.performClick()
-        gone("messages selected")
     }
 
     @Test

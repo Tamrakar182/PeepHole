@@ -1,6 +1,6 @@
 name: peephole_flutter
 description: Shows the network traffic and databases of Flutter apps in the Peephole desktop app, Android Studio and coding agents.
-version: 0.3.0
+version: 0.6.0
 homepage: https://github.com/Tamrakar182/PeepHole
 repository: https://github.com/Tamrakar182/PeepHole/tree/main/sdk/flutter
 topics: [network, debugging, inspector, http, websocket]

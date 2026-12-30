@@ -2,12 +2,13 @@
 
 The release workflow uses the section named after the version as the release notes.
 
-## Unreleased
+## 0.6.0
 
-Throttling needs new versions of both the tools and the libraries in the app. Copying WebSocket messages needs only new tools.
+Update the tools and the libraries in your app: throttling needs both. Copying WebSocket messages needs only new tools.
 
 - The tools can slow down the app's HTTP calls to Fast 4G, Slow 4G, 3G or 2G, or make them fail as if the device was offline.
 - Several WebSocket messages can be selected by dragging over them, and copied. *Copy all* copies the whole conversation.
+- Turning on devices on the network no longer reports for a moment that the port is taken.
 
 ## 0.5.0
 
