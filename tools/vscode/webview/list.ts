@@ -39,6 +39,18 @@ export class VirtualList<T> {
     this.draw();
   }
 
+  indexAt(clientY: number): number {
+    const top = this.element.getBoundingClientRect().top;
+    const y = Math.min(this.element.clientHeight - 1, Math.max(0, clientY - top)) + this.element.scrollTop;
+    return Math.min(this.items.length - 1, Math.floor(y / ROW_HEIGHT));
+  }
+
+  scrollTowards(clientY: number): void {
+    const { top, bottom } = this.element.getBoundingClientRect();
+    const beyond = clientY < top ? clientY - top : clientY > bottom ? clientY - bottom : 0;
+    if (beyond) this.element.scrollTop += beyond / 4;
+  }
+
   draw(): void {
     const { scrollTop, clientHeight } = this.element;
     const first = Math.max(0, Math.floor(scrollTop / ROW_HEIGHT) - EXTRA_ROWS);

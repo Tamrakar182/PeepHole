@@ -1,6 +1,7 @@
 package np.com.manjultamrakar.peephole.core
 
 import np.com.manjultamrakar.peephole.PeepholeConfig
+import np.com.manjultamrakar.peephole.capture.Throttling
 import np.com.manjultamrakar.peephole.database.DatabaseInspector
 import np.com.manjultamrakar.peephole.database.DatabaseSource
 import np.com.manjultamrakar.peephole.platform.Lock
@@ -10,7 +11,10 @@ import np.com.manjultamrakar.peephole.protocol.DbRequest
 import np.com.manjultamrakar.peephole.protocol.DbResult
 import np.com.manjultamrakar.peephole.protocol.Envelope
 import np.com.manjultamrakar.peephole.protocol.FEATURE_DATABASE
+import np.com.manjultamrakar.peephole.protocol.FEATURE_THROTTLING
 import np.com.manjultamrakar.peephole.protocol.InspectorEvent
+import np.com.manjultamrakar.peephole.protocol.Throttle
+import np.com.manjultamrakar.peephole.protocol.ThrottleCodec
 import kotlin.concurrent.Volatile
 
 internal fun interface EventSink {
@@ -31,6 +35,7 @@ internal class EventHub(discoverDatabases: () -> List<DatabaseSource>) {
     private var seq = 0L
     private var ids = 0L
     private val summary = EventSummary()
+    private var throttledBy: EventSink? = null
 
     @Volatile
     private var sinks = emptyList<EventSink>()
@@ -69,11 +74,26 @@ internal class EventHub(discoverDatabases: () -> List<DatabaseSource>) {
         buffer.toList()
     }
 
-    fun detach(sink: EventSink) = lock.withLock { sinks = sinks - sink }
+    fun detach(sink: EventSink) = lock.withLock {
+        sinks = sinks - sink
+        if (throttledBy === sink) {
+            throttledBy = null
+            Throttling.apply(Throttle.NONE)
+        }
+    }
+
+    fun throttle(sink: EventSink, line: String): Boolean {
+        val throttle = ThrottleCodec.decode(line) ?: return false
+        lock.withLock {
+            throttledBy = sink
+            Throttling.apply(throttle)
+        }
+        return true
+    }
 
     fun hello(): InspectorEvent.Hello? = identity?.copy(
         timestamp = currentTimeMillis(),
-        features = if (config.inspectDatabases) listOf(FEATURE_DATABASE) else emptyList(),
+        features = listOfNotNull(FEATURE_DATABASE.takeIf { config.inspectDatabases }, FEATURE_THROTTLING),
     )
 
     fun handle(request: DbRequest): DbResult =

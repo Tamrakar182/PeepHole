@@ -8,10 +8,12 @@ import np.com.manjultamrakar.peephole.engine.connection.Transport
 import np.com.manjultamrakar.peephole.engine.export.CurlExporter
 import np.com.manjultamrakar.peephole.engine.export.HarExporter
 import np.com.manjultamrakar.peephole.engine.export.HttpTextExporter
+import np.com.manjultamrakar.peephole.engine.export.WsTextExporter
 import np.com.manjultamrakar.peephole.engine.model.EntryFilter
 import np.com.manjultamrakar.peephole.engine.model.EntryKind
 import np.com.manjultamrakar.peephole.engine.model.HttpEntry
 import np.com.manjultamrakar.peephole.engine.model.NetworkEntry
+import np.com.manjultamrakar.peephole.engine.model.NetworkSpeed
 import np.com.manjultamrakar.peephole.engine.model.SessionKey
 import np.com.manjultamrakar.peephole.engine.model.StatusFilter
 import np.com.manjultamrakar.peephole.engine.model.StoreChanges
@@ -86,6 +88,7 @@ internal class Bridge(
         "refresh" -> {
             client.refreshDevices()
             client.reconnect()
+            sendStatus()
         }
         "clear" -> client.currentKey?.let(client::clear)
         "pause" -> client.store.recording = !params.flag("paused")
@@ -100,6 +103,11 @@ internal class Bridge(
         "details" -> entry(params).let(Render::details)
         "messages" -> Render.messages(socket(params), params.number("from"))
         "message" -> Render.message(socket(params), params.number("index"))
+        "copyMessages" -> copyMessages(socket(params), params.numbersOrNull("indexes"))
+        "speed" -> {
+            client.speed = NetworkSpeed.valueOf(params.text("speed"))
+            sendStatus()
+        }
         "copy" -> copy(entry(params), params.text("what"))
         "har" -> HarExporter.toHar(entries().filter(filter::matches).filterIsInstance<HttpEntry>(), TOOLS_VERSION)
         "wifi" -> {
@@ -138,6 +146,12 @@ internal class Bridge(
         } ?: throw IllegalArgumentException("There is no $what to copy")
     }
 
+    private fun copyMessages(socket: WsEntry, indexes: Set<Int>?): String {
+        val messages = socket.messages.filterIndexed { i, _ -> indexes == null || i + socket.droppedMessages in indexes }
+        require(messages.isNotEmpty()) { "These messages are no longer kept" }
+        return WsTextExporter.messages(messages)
+    }
+
     private fun sendDevices() {
         val snapshot = client.snapshot
         event(
@@ -159,6 +173,9 @@ internal class Bridge(
             "state" to status.state.name,
             "message" to status.message,
             "database" to client.supportsDatabase,
+            "throttling" to client.supportsThrottling,
+            "speed" to client.speed.name,
+            "speeds" to NetworkSpeed.entries.map { mapOf("value" to it.name, "text" to listOf(it.label, it.details).filter(String::isNotEmpty).joinToString(" · ")) },
         )
     }
 
@@ -212,6 +229,7 @@ internal class Params(private val values: Map<*, *>) {
     fun text(name: String): String = textOrNull(name) ?: missing(name)
     fun textOrNull(name: String): String? = values[name] as? String
     fun texts(name: String): List<String> = (values[name] as? List<*>)?.filterIsInstance<String>() ?: missing(name)
+    fun numbersOrNull(name: String): Set<Int>? = (values[name] as? List<*>)?.filterIsInstance<Number>()?.mapTo(HashSet()) { it.toInt() }
     fun number(name: String): Int = (values[name] as? Number)?.toInt() ?: missing(name)
     fun flag(name: String): Boolean = flagOrNull(name) ?: missing(name)
     fun flagOrNull(name: String): Boolean? = values[name] as? Boolean

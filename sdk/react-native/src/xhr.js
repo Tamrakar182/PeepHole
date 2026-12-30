@@ -1,18 +1,21 @@
 'use strict';
 
 const { textBody, bytesBody, blobBody, omitted, isBlob } = require('./bodies');
-const { bytesOf } = require('./bytes');
+const { bytesOf, utf8Length } = require('./bytes');
 const { safely } = require('./recorder');
 
 const REQUEST = Symbol('peephole.request');
+const UNREACHABLE = 'http://127.0.0.1:1/';
 
 function inspectXhr(recorder, XMLHttpRequest, state) {
   const prototype = XMLHttpRequest.prototype;
-  const { open, send, setRequestHeader } = prototype;
+  const { throttling } = recorder;
+  const { open, send, setRequestHeader, abort, __didCompleteResponse: complete } = prototype;
 
   prototype.open = function (method, url) {
-    this[REQUEST] = { method: String(method), url: String(url), headers: [], ignored: state.insideFetch };
-    return open.apply(this, arguments);
+    this[REQUEST] = { method: String(method), url: String(url), headers: [], ignored: state.insideFetch || !recorder.wants(String(url)) };
+    const [, , ...rest] = arguments;
+    return open.call(this, method, throttling.offline && !this[REQUEST].ignored ? UNREACHABLE : url, ...rest);
   };
   prototype.setRequestHeader = function (name, value) {
     this[REQUEST]?.headers.push([name, value]);
@@ -20,14 +23,45 @@ function inspectXhr(recorder, XMLHttpRequest, state) {
   };
   prototype.send = function (data) {
     const request = this[REQUEST];
-    if (request && !request.ignored) safely(() => watch(recorder, this, request, data));
-    return send.apply(this, arguments);
+    if (!request || request.ignored) return send.apply(this, arguments);
+    const call = safely(() => watch(recorder, this, request, data));
+    if (!throttling.active) return send.apply(this, arguments);
+    const sendNow = () => {
+      clearTimeout(timer);
+      request.sendNow = undefined;
+      send.apply(this, arguments);
+    };
+    const timer = setTimeout(sendNow, throttling.requestDelay(call?.sent));
+    request.sendNow = sendNow;
   };
-  return () => Object.assign(prototype, { open, send, setRequestHeader });
+  if (abort) {
+    prototype.abort = function () {
+      this[REQUEST]?.sendNow?.();
+      return abort.apply(this, arguments);
+    };
+  }
+  if (complete) {
+    prototype.__didCompleteResponse = function (...args) {
+      const slow = throttling.active && this[REQUEST]?.ignored === false;
+      const wait = slow ? throttling.downloadDelay(safely(() => receivedBytes(this))) : 0;
+      if (wait > 0) setTimeout(() => complete.apply(this, args), wait);
+      else complete.apply(this, args);
+    };
+  }
+  return () => {
+    Object.assign(prototype, { open, send, setRequestHeader });
+    if (abort) prototype.abort = abort;
+    if (complete) prototype.__didCompleteResponse = complete;
+  };
+}
+
+function receivedBytes(xhr) {
+  const received = xhr._response;
+  if (typeof received !== 'string') return received?.size;
+  return xhr.responseType === 'arraybuffer' ? received.length * 0.75 : utf8Length(received);
 }
 
 function watch(recorder, xhr, request, data) {
-  if (!recorder.wants(request.url)) return;
   const call = recorder.request('XHR', request.method, request.url, request.headers, data);
   let error = 'Network request failed';
   const listeners = {
@@ -39,6 +73,7 @@ function watch(recorder, xhr, request, data) {
     },
   };
   for (const [type, listener] of Object.entries(listeners)) xhr.addEventListener(type, listener);
+  return call;
 }
 
 function finish(recorder, xhr, call, error) {

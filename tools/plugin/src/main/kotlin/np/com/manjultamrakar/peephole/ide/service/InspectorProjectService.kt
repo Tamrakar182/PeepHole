@@ -8,6 +8,7 @@ import com.intellij.openapi.util.Disposer
 import np.com.manjultamrakar.peephole.engine.connection.ConnectionStatus
 import np.com.manjultamrakar.peephole.engine.connection.DeviceSnapshot
 import np.com.manjultamrakar.peephole.engine.connection.InspectorClient
+import np.com.manjultamrakar.peephole.engine.model.NetworkSpeed
 import np.com.manjultamrakar.peephole.engine.model.SessionKey
 import np.com.manjultamrakar.peephole.engine.model.SessionStore
 import np.com.manjultamrakar.peephole.ide.settings.InspectorSettings
@@ -37,6 +38,8 @@ class InspectorProjectService(private val project: Project) : Disposable {
     val currentKey: SessionKey? get() = client.currentKey
 
     val supportsDatabase: Boolean get() = client.supportsDatabase
+    val supportsThrottling: Boolean get() = client.supportsThrottling
+    var speed: NetworkSpeed by client::speed
 
     init {
         drainTimer.start()

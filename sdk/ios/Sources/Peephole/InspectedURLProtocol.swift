@@ -20,6 +20,8 @@ final class InspectedURLProtocol: URLProtocol {
     private var body = Data()
     private var bodySize: Int64 = 0
     private var protocolName: String?
+    private var throttled = false
+    private lazy var delivery = DispatchQueue(label: "np.com.manjultamrakar.peephole.delivery")
 
     private static let installOnce: Void = {
         URLProtocol.registerClass(InspectedURLProtocol.self)
@@ -95,10 +97,53 @@ final class InspectedURLProtocol: URLProtocol {
         )
         let marked = (request as NSURLRequest).mutableCopy() as! NSMutableURLRequest
         URLProtocol.setProperty(true, forKey: Self.handledKey, in: marked)
+        throttled = Throttling.shared.isActive
+        guard throttled else { return send(marked as URLRequest) }
+        let wait = Throttling.shared.requestDelay(bodyBytes: size)
+        delivery.async {
+            self.pause(wait)
+            if self.isStopped {
+                self.finished(URLError(.cancelled), redirected: false)
+            } else if Throttling.shared.isOffline {
+                self.finished(URLError(.notConnectedToInternet), redirected: false)
+            } else {
+                self.send(marked as URLRequest)
+            }
+        }
+    }
+
+    private func send(_ request: URLRequest) {
         lock.lock()
         defer { lock.unlock() }
         if stopped { return }
-        inner = Self.loader.start(marked as URLRequest, for: self)
+        inner = Self.loader.start(request, for: self)
+    }
+
+    private var isStopped: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return stopped
+    }
+
+    private func pause(_ milliseconds: Int64) {
+        let end = Date().addingTimeInterval(Double(milliseconds) / 1000)
+        while !isStopped, case let left = end.timeIntervalSinceNow, left > 0 {
+            Thread.sleep(forTimeInterval: min(left, 0.05))
+        }
+    }
+
+    private func deliver(_ block: @escaping () -> Void) {
+        if throttled { delivery.async(execute: block) } else { block() }
+    }
+
+    private func deliverSlowly(_ data: Data) {
+        var rest = data[...]
+        while !rest.isEmpty, !isStopped {
+            let piece = Data(rest.prefix(Int(Throttling.shared.chunkBytes)))
+            rest = rest.dropFirst(piece.count)
+            pause(Throttling.shared.downloadDelay(bytes: Int64(piece.count)))
+            onClient { $0.urlProtocol(self, didLoad: piece) }
+        }
     }
 
     override func stopLoading() {
@@ -113,7 +158,7 @@ final class InspectedURLProtocol: URLProtocol {
         lock.lock()
         self.response = response as? HTTPURLResponse
         lock.unlock()
-        onClient { $0.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed) }
+        deliver { self.onClient { $0.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed) } }
     }
 
     fileprivate func received(_ data: Data) {
@@ -122,7 +167,11 @@ final class InspectedURLProtocol: URLProtocol {
         if space > 0 { body.append(data.prefix(space)) }
         bodySize += Int64(data.count)
         lock.unlock()
-        onClient { $0.urlProtocol(self, didLoad: data) }
+        if throttled {
+            deliver { self.deliverSlowly(data) }
+        } else {
+            onClient { $0.urlProtocol(self, didLoad: data) }
+        }
     }
 
     fileprivate func received(_ metrics: URLSessionTaskMetrics) {
@@ -137,10 +186,14 @@ final class InspectedURLProtocol: URLProtocol {
         lock.unlock()
         let next = (request as NSURLRequest).mutableCopy() as! NSMutableURLRequest
         URLProtocol.removeProperty(forKey: Self.handledKey, in: next)
-        onClient { $0.urlProtocol(self, wasRedirectedTo: next as URLRequest, redirectResponse: response) }
+        deliver { self.onClient { $0.urlProtocol(self, wasRedirectedTo: next as URLRequest, redirectResponse: response) } }
     }
 
     fileprivate func finished(_ error: Error?, redirected: Bool) {
+        deliver { self.finish(error, redirected: redirected) }
+    }
+
+    private func finish(_ error: Error?, redirected: Bool) {
         lock.lock()
         let duration = Int64(Date().timeIntervalSince(started) * 1000)
         let (response, body, bodySize, protocolName, stopped) = (self.response, self.body, self.bodySize, self.protocolName, self.stopped)

@@ -2,6 +2,8 @@ package np.com.manjultamrakar.peephole.transport.hub
 
 import np.com.manjultamrakar.peephole.protocol.DbCodec
 import np.com.manjultamrakar.peephole.protocol.Json
+import np.com.manjultamrakar.peephole.protocol.Throttle
+import np.com.manjultamrakar.peephole.protocol.ThrottleCodec
 
 internal class HubApp(
     val serial: String,
@@ -20,6 +22,7 @@ internal class HubApp(
 
     private val requests = HashMap<Long, Request>()
     private var lastRequest = 0L
+    private var throttledBy: Outbox? = null
 
     fun attach(tool: Outbox, closeTool: () -> Unit) = synchronized(lock) {
         tools[tool] = closeTool
@@ -27,9 +30,13 @@ internal class HubApp(
         recent.forEach(tool::send)
     }
 
-    fun detach(tool: Outbox) = synchronized(lock) {
-        tools.remove(tool)
-        requests.values.removeIf { it.tool === tool }
+    fun detach(tool: Outbox) {
+        val throttled = synchronized(lock) {
+            tools.remove(tool)
+            requests.values.removeIf { it.tool === tool }
+            (throttledBy === tool).also { if (it) throttledBy = null }
+        }
+        if (throttled) sendToApp(ThrottleCodec.encode(Throttle.NONE))
     }
 
     fun closeTools() = synchronized(lock) { tools.values.toList() }.forEach { it() }
@@ -51,6 +58,10 @@ internal class HubApp(
 
     fun onToolLine(tool: Outbox, line: String) {
         val message = Json.parseOrNull(line) as? Map<*, *> ?: return
+        if (message["t"] == ThrottleCodec.TYPE) {
+            synchronized(lock) { throttledBy = tool }
+            return sendToApp(line)
+        }
         if (message["t"] != DbCodec.REQUEST_TYPE) return
         val id = synchronized(lock) { (++lastRequest).also { requests[it] = Request(tool, message["id"]) } }
         sendToApp(Json.stringify(message + ("id" to id)))

@@ -34,6 +34,9 @@ abstract final class Peephole {
     final recorder = _recorder = Recorder(_send, maxBodyBytes: maxBodyBytes, ignoredHosts: ignoredHosts);
     _previous = HttpOverrides.current;
     HttpOverrides.global = PeepholeHttpOverrides(recorder, _previous);
+    _control.setMethodCallHandler((call) async {
+      if (call.method == 'throttle') recorder.throttling.apply(call.arguments as String);
+    });
     final options = {
       'host': host,
       'options': jsonEncode({'maxBodyBytes': maxBodyBytes, if (redactHeaders != null) 'redactHeaders': redactHeaders.toList()}),
@@ -59,6 +62,7 @@ abstract final class Peephole {
     if (recorder == null) return;
     recorder.enabled = false;
     _recorder = null;
+    _control.setMethodCallHandler(null);
     if (HttpOverrides.current is PeepholeHttpOverrides) HttpOverrides.global = _previous;
   }
 

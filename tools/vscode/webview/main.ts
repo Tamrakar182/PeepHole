@@ -17,7 +17,7 @@ const failure = h('div', { class: 'placeholder' });
 const ignored = new Set<string>();
 let screen = 'Network';
 let snapshot: { devices: Device[]; error: string | null; available: boolean } = { devices: [], error: null, available: false };
-let status: Message = { serial: null, process: null, state: 'CLOSED', message: null, database: false };
+let status: Message = { serial: null, process: null, state: 'CLOSED', message: null, database: false, throttling: false, speed: 'FULL', speeds: [] };
 
 document.body.append(
   h('header', { class: 'bar' }, picker, screens, h('span', { class: 'grow' }), button('Refresh', () => run(ask('refresh')), 'Look for devices and reconnect')),
@@ -90,6 +90,7 @@ listen((message) => {
       status = message;
       drawPicker();
       drawWaiting();
+      network.setStatus(message);
       return database.setStatus(message);
     case 'entries': return network.apply(message);
   }

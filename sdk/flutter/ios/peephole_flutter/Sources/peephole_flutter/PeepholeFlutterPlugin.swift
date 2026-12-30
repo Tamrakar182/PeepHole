@@ -4,9 +4,15 @@ import PeepholeCore
 #endif
 
 public class PeepholeFlutterPlugin: NSObject, FlutterPlugin {
+    private let control: FlutterMethodChannel
+
+    private init(control: FlutterMethodChannel) {
+        self.control = control
+    }
+
     public static func register(with registrar: FlutterPluginRegistrar) {
         let control = FlutterMethodChannel(name: "peephole_flutter", binaryMessenger: registrar.messenger())
-        registrar.addMethodCallDelegate(PeepholeFlutterPlugin(), channel: control)
+        registrar.addMethodCallDelegate(PeepholeFlutterPlugin(control: control), channel: control)
         #if DEBUG && !arch(x86_64)
         let messenger = registrar.messenger()
         let events = FlutterBasicMessageChannel(
@@ -31,6 +37,9 @@ public class PeepholeFlutterPlugin: NSObject, FlutterPlugin {
             host: arguments?["host"] as? String,
             port: PeepholeCore.Peephole.shared.DEFAULT_PORT
         )
+        Throttling.shared.observe { [control] line in
+            DispatchQueue.main.async { control.invokeMethod("throttle", arguments: line) }
+        }
         #endif
         result(nil)
     }

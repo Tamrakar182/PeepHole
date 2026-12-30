@@ -270,6 +270,12 @@ library is listed.
 **Network**: filters (REST / GraphQL / WebSocket, status, text), pause, clear,
 Copy as cURL, Copy Request / Copy Response (start line, headers and body), and Export HAR.
 
+- *Throttling*: choose Fast 4G, Slow 4G, 3G, 2G or Offline beside the filters to slow down the app's HTTP
+  calls. It ends when you choose another app or close the tool. Only recorded calls are slowed down, WebSockets
+  are not, and the delays don't trigger the connect and read timeouts of OkHttp.
+- *WebSocket messages*: drag over messages to select several, or use Shift and ⌘ / Ctrl. Copy them with ⌘C / Ctrl+C or
+  the copy buttons.
+
 **Databases**
 
 - *Data*: pick a table to page, search and sort (click a header). Double-click a cell to edit it;

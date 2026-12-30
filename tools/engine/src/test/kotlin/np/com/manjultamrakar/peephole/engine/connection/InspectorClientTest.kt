@@ -1,6 +1,7 @@
 package np.com.manjultamrakar.peephole.engine.connection
 
 import np.com.manjultamrakar.peephole.engine.model.HttpEntry
+import np.com.manjultamrakar.peephole.engine.model.NetworkSpeed
 import np.com.manjultamrakar.peephole.engine.model.SessionKey
 import np.com.manjultamrakar.peephole.protocol.ClientLibrary
 import np.com.manjultamrakar.peephole.protocol.DbCodec
@@ -9,8 +10,10 @@ import np.com.manjultamrakar.peephole.protocol.DbResult
 import np.com.manjultamrakar.peephole.protocol.Envelope
 import np.com.manjultamrakar.peephole.protocol.EventCodec
 import np.com.manjultamrakar.peephole.protocol.FEATURE_DATABASE
+import np.com.manjultamrakar.peephole.protocol.FEATURE_THROTTLING
 import np.com.manjultamrakar.peephole.protocol.InspectorEvent
 import np.com.manjultamrakar.peephole.protocol.PROTOCOL_VERSION
+import np.com.manjultamrakar.peephole.protocol.ThrottleCodec
 import org.junit.After
 import java.io.IOException
 import java.net.InetAddress
@@ -69,8 +72,8 @@ class InspectorClientTest {
         flush()
     }
 
-    private fun hello(version: Int = PROTOCOL_VERSION) =
-        EventCodec.encode(Envelope(0, InspectorEvent.Hello(1, version, "com.example", "com.example", "Example", 7, "0.2.0", listOf(FEATURE_DATABASE))))
+    private fun hello(version: Int = PROTOCOL_VERSION, features: List<String> = listOf(FEATURE_DATABASE)) =
+        EventCodec.encode(Envelope(0, InspectorEvent.Hello(1, version, "com.example", "com.example", "Example", 7, "0.2.0", features)))
 
     private fun connect(): Socket {
         client.start()
@@ -108,6 +111,37 @@ class InspectorClientTest {
         runUntil { client.status.state == ConnectionState.WAITING }
         server.accept().say(hello())
         runUntil { client.status.state == ConnectionState.CONNECTED }
+    }
+
+    private fun Socket.nextThrottle() = ThrottleCodec.decode(getInputStream().bufferedReader().readLine())
+
+    @Test
+    fun keepsTheSpeedWhenTheAppRestarts() {
+        connect().run {
+            say(hello(features = listOf(FEATURE_THROTTLING)))
+            runUntil { client.status.state == ConnectionState.CONNECTED }
+            assertTrue(client.supportsThrottling)
+            client.speed = NetworkSpeed.SLOW_3G
+            assertEquals(NetworkSpeed.SLOW_3G.throttle, nextThrottle())
+            close()
+        }
+        runUntil { client.status.state == ConnectionState.WAITING }
+        server.accept().run {
+            say(hello(features = listOf(FEATURE_THROTTLING)))
+            runUntil { client.status.state == ConnectionState.CONNECTED }
+            assertEquals(NetworkSpeed.SLOW_3G.throttle, nextThrottle())
+        }
+        client.reconnect()
+        assertEquals(NetworkSpeed.SLOW_3G, client.speed)
+        client.select(SessionKey("phone", "com.other"))
+        assertEquals(NetworkSpeed.FULL, client.speed)
+    }
+
+    @Test
+    fun olderLibrariesDoNotSupportThrottling() {
+        connect().say(hello())
+        runUntil { client.status.state == ConnectionState.CONNECTED }
+        assertTrue(!client.supportsThrottling)
     }
 
     @Test

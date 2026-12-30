@@ -99,6 +99,7 @@ internal class InspectorServer(private val socketName: String, private val hub: 
                 val reader = socket.inputStream.bufferedReader()
                 while (open) {
                     val line = reader.readLine() ?: break
+                    if (hub.throttle(this, line)) continue
                     val (id, request) = DbCodec.decodeRequest(line) ?: continue
                     val result = request?.let(hub::handle)
                         ?: DbResult.Error("Not supported by this version of the Peephole library")
@@ -107,6 +108,8 @@ internal class InspectorServer(private val socketName: String, private val hub: 
                 }
             } catch (_: IOException) {
             } catch (_: InterruptedException) {
+            } finally {
+                hub.detach(this)
             }
         }
 

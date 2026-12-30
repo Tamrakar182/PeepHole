@@ -83,7 +83,7 @@ async function hello(options, runId) {
   const ids = await deviceIds(options.storage).catch(() => deviceIds());
   return {
     t: 'hello', seq: 0, ts: Date.now(), protocolVersion: 1, packageName, processName: packageName,
-    appName: options.appName ?? config?.name ?? registered, pid: runId, libraryVersion: version,
+    appName: options.appName ?? config?.name ?? registered, pid: runId, libraryVersion: version, features: ['throttling'],
     device: { ...ids, name: deviceName() },
   };
 }

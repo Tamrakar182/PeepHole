@@ -1,5 +1,6 @@
 package np.com.manjultamrakar.peephole.engine.connection
 
+import np.com.manjultamrakar.peephole.engine.model.NetworkSpeed
 import np.com.manjultamrakar.peephole.engine.model.SessionKey
 import np.com.manjultamrakar.peephole.engine.model.SessionStore
 import np.com.manjultamrakar.peephole.engine.model.StoreChanges
@@ -61,6 +62,7 @@ class InspectorClient(
         connection?.close()
         connection = null
         currentKey = key
+        speed = NetworkSpeed.FULL
         updateStatus(ConnectionStatus(key, if (key == null) ConnectionState.CLOSED else ConnectionState.CONNECTING, null))
         if (key == null || !snapshot.available) return
         val conn = InspectorConnection(
@@ -69,6 +71,7 @@ class InspectorClient(
             onState = { state, message ->
                 mainThread.execute {
                     if (currentKey == key && (connection == null || state != ConnectionState.CLOSED)) {
+                        if (state == ConnectionState.CONNECTED && speed != NetworkSpeed.FULL) connection?.throttle(speed.throttle)
                         updateStatus(ConnectionStatus(key, state, message))
                     }
                 }
@@ -80,11 +83,22 @@ class InspectorClient(
 
     fun reconnect() {
         val key = currentKey ?: return
+        val kept = speed
         currentKey = null
         select(key)
+        speed = kept
     }
 
     val supportsDatabase: Boolean get() = connection?.supportsDatabase == true
+
+    val supportsThrottling: Boolean get() = connection?.supportsThrottling == true
+
+    var speed = NetworkSpeed.FULL
+        set(value) {
+            if (field == value) return
+            field = value
+            connection?.throttle(value.throttle)
+        }
 
     fun request(request: DbRequest, onResult: (DbResult) -> Unit) {
         val key = currentKey

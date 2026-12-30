@@ -35,9 +35,11 @@ import np.com.manjultamrakar.peephole.engine.model.EntryFilter
 import np.com.manjultamrakar.peephole.engine.model.EntryKind
 import np.com.manjultamrakar.peephole.engine.model.HttpEntry
 import np.com.manjultamrakar.peephole.engine.model.NetworkEntry
+import np.com.manjultamrakar.peephole.engine.model.NetworkSpeed
 import np.com.manjultamrakar.peephole.engine.model.SessionKey
 import np.com.manjultamrakar.peephole.engine.model.StatusFilter
 import np.com.manjultamrakar.peephole.engine.model.StoreChanges
+import np.com.manjultamrakar.peephole.engine.connection.ConnectionState
 import np.com.manjultamrakar.peephole.engine.connection.ConnectionStatus
 import np.com.manjultamrakar.peephole.engine.connection.DeviceSnapshot
 import np.com.manjultamrakar.peephole.ide.service.InspectorProjectService
@@ -62,6 +64,9 @@ internal class NetworkPanel(private val project: Project) : SimpleToolWindowPane
     private val graphqlBox = JBCheckBox("GraphQL", true)
     private val wsBox = JBCheckBox("WebSocket", true)
     private val statusFilter = ComboBox(StatusFilter.entries.toTypedArray())
+    private val speedBox = ComboBox(NetworkSpeed.entries.toTypedArray()).apply {
+        renderer = TextListCellRenderer("") { if (it.details.isEmpty()) it.label else "${it.label} (${it.details})" }
+    }
 
     private val model = EntriesTableModel()
     private val sorter = TableRowSorter(model)
@@ -87,6 +92,7 @@ internal class NetworkPanel(private val project: Project) : SimpleToolWindowPane
             add(graphqlBox)
             add(wsBox)
             add(statusFilter)
+            add(speedBox)
         }
         val toolbar = ActionManager.getInstance().createActionToolbar("Peephole", createActions(), true)
         toolbar.targetComponent = this
@@ -113,16 +119,29 @@ internal class NetworkPanel(private val project: Project) : SimpleToolWindowPane
         })
         listOf(restBox, graphqlBox, wsBox).forEach { it.addActionListener { applyFilter() } }
         statusFilter.addActionListener { applyFilter() }
+        speedBox.addActionListener { (speedBox.selectedItem as? NetworkSpeed)?.let { service.speed = it } }
 
         service.addListener(object : InspectorClient.Listener {
             override fun devicesChanged(snapshot: DeviceSnapshot) = updateEmptyText()
             override fun connectionChanged(status: ConnectionStatus) {
+                updateSpeed()
                 if (status.key != shownKey) showSession(status.key) else updateEmptyText()
             }
             override fun entriesChanged(changes: StoreChanges) = onEntries(changes)
         }, this)
 
         showSession(service.currentKey)
+        updateSpeed()
+    }
+
+    private fun updateSpeed() {
+        speedBox.selectedItem = service.speed
+        speedBox.isEnabled = service.supportsThrottling
+        speedBox.toolTipText = when {
+            service.supportsThrottling -> "Slow down the app's HTTP calls"
+            service.status.state == ConnectionState.CONNECTED -> "Update the Peephole library in the app to slow down its calls"
+            else -> "Connect an app to slow down its calls"
+        }
     }
 
     private fun showSession(key: SessionKey?) {

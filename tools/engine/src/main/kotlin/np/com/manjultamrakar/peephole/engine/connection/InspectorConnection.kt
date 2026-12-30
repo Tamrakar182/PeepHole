@@ -6,9 +6,12 @@ import np.com.manjultamrakar.peephole.protocol.DbResult
 import np.com.manjultamrakar.peephole.protocol.Envelope
 import np.com.manjultamrakar.peephole.protocol.EventCodec
 import np.com.manjultamrakar.peephole.protocol.FEATURE_DATABASE
+import np.com.manjultamrakar.peephole.protocol.FEATURE_THROTTLING
 import np.com.manjultamrakar.peephole.protocol.InspectorEvent
 import np.com.manjultamrakar.peephole.protocol.Json
 import np.com.manjultamrakar.peephole.protocol.PROTOCOL_VERSION
+import np.com.manjultamrakar.peephole.protocol.Throttle
+import np.com.manjultamrakar.peephole.protocol.ThrottleCodec
 import java.io.BufferedReader
 import java.io.IOException
 import java.io.InputStreamReader
@@ -44,6 +47,24 @@ internal class InspectorConnection(
     var supportsDatabase = false
         private set
 
+    @Volatile
+    var supportsThrottling = false
+        private set
+
+    @Volatile
+    private var throttle = Throttle.NONE
+
+    fun throttle(throttle: Throttle) {
+        this.throttle = throttle
+        threads.execute {
+            try {
+                link?.takeIf { supportsThrottling }?.let { write(it) { ThrottleCodec.encode(this.throttle) } }
+            } catch (e: IOException) {
+                log.log(DEBUG, "Could not change the network speed", e)
+            }
+        }
+    }
+
     fun request(request: DbRequest): CompletableFuture<DbResult> {
         val id = requestIds.incrementAndGet()
         val future = CompletableFuture<DbResult>()
@@ -52,17 +73,17 @@ internal class InspectorConnection(
         future.whenComplete { _, _ -> pending.remove(id) }
         threads.execute {
             try {
-                val out = link?.takeIf { supportsDatabase }?.output ?: throw IOException("not connected")
-                val line = (DbCodec.encodeRequest(id, request) + "\n").toByteArray()
-                synchronized(writeLock) {
-                    out.write(line)
-                    out.flush()
-                }
+                write(link?.takeIf { supportsDatabase } ?: throw IOException("not connected")) { DbCodec.encodeRequest(id, request) }
             } catch (_: IOException) {
                 future.complete(DbResult.Error("Not connected to the app"))
             }
         }
         return future
+    }
+
+    private fun write(link: AppLink, line: () -> String) = synchronized(writeLock) {
+        link.output.write((line() + "\n").toByteArray())
+        link.output.flush()
     }
 
     fun start() {
@@ -108,6 +129,7 @@ internal class InspectorConnection(
                             }
                             gotHello = true
                             supportsDatabase = FEATURE_DATABASE in event.features
+                            supportsThrottling = FEATURE_THROTTLING in event.features
                             backoffMs = 500L
                             onState(ConnectionState.CONNECTED, "${event.appName ?: event.packageName} · pid ${event.pid}")
                         }
@@ -121,6 +143,7 @@ internal class InspectorConnection(
             } finally {
                 link = null
                 supportsDatabase = false
+                supportsThrottling = false
                 pending.values.forEach { it.complete(DbResult.Error("The connection to the app was lost")) }
             }
             if (closed) break

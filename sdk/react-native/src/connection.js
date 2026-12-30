@@ -1,5 +1,7 @@
 'use strict';
 
+const { safely } = require('./recorder');
+
 const MIN_BACKOFF_MS = 500;
 const MAX_BACKOFF_MS = 4000;
 
@@ -27,11 +29,16 @@ function connect(urls, WebSocket, recorder, identify, onWaiting) {
       recorder.recent.forEach((line) => current.send(line));
       recorder.sink = (line) => current.send(line);
     };
+    current.onmessage = ({ data }) => safely(() => {
+      const message = JSON.parse(data);
+      if (message.t === 'throttle') recorder.throttling.set(message);
+    });
     current.onerror = () => {};
     current.onclose = () => {
       if (socket !== current) return;
       clearTimeout(timer);
       recorder.sink = null;
+      recorder.throttling.reset();
       if (stopped) return;
       if (!opened) next = (next + 1) % urls.length;
       if (!opened && next !== 0) return dial();
@@ -44,6 +51,7 @@ function connect(urls, WebSocket, recorder, identify, onWaiting) {
   return () => {
     stopped = true;
     recorder.sink = null;
+    recorder.throttling.reset();
     clearTimeout(timer);
     socket.close();
   };

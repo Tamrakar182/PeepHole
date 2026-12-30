@@ -2,6 +2,13 @@
 
 The release workflow uses the section named after the version as the release notes.
 
+## Unreleased
+
+Throttling needs new versions of both the tools and the libraries in the app. Copying WebSocket messages needs only new tools.
+
+- The tools can slow down the app's HTTP calls to Fast 4G, Slow 4G, 3G or 2G, or make them fail as if the device was offline.
+- Several WebSocket messages can be selected by dragging over them, and copied. *Copy all* copies the whole conversation.
+
 ## 0.5.0
 
 The desktop app and the MCP server are updated, and there is a new VS Code extension. The Swift package stays at 0.4.0, the libraries for Android, React Native and Flutter at 0.3.0, and the IDE plugin on JetBrains Marketplace at 0.3.2.

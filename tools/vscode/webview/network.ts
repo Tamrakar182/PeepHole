@@ -26,6 +26,7 @@ const STATUSES = [
   ['ERRORS', 'Errors (4xx, 5xx, failed)'], ['PENDING', 'Pending / live'],
 ].map(([value, text]) => ({ value, text }));
 const FILTER_DELAY_MS = 200;
+const DRAG_SCROLL_MS = 30;
 
 export class NetworkView {
   readonly element = h('main', { class: 'screen' });
@@ -43,6 +44,7 @@ export class NetworkView {
   private refreshMessages: (() => void) | null = null;
 
   private readonly query = h('input', { type: 'search', placeholder: 'Filter by URL, operation, status or body', ariaLabel: 'Filter calls', class: 'filter' });
+  private readonly speed = h('div');
   private readonly count = h('span', { class: 'hint grow end' });
   private readonly kinds = h('div');
   private readonly header = h('div', { class: 'call head' });
@@ -63,6 +65,7 @@ export class NetworkView {
       h(
         'div', { class: 'bar' }, this.query, this.kinds,
         select(STATUSES, 'ALL', (value) => { this.status = value; this.sendFilter(); }, 'Status'),
+        this.speed,
         this.count, this.pauseButton,
         button('Export HAR', () => run(ask('har')), 'Save the calls shown as an HTTP archive'),
         button('Clear', () => run(ask('clear'))),
@@ -80,6 +83,14 @@ export class NetworkView {
     this.apply({ reset: true, entries: [], removed: [], total: 0 });
     if (this.paused) run(ask('pause', { paused: true }));
     this.sendFilter();
+  }
+
+  setStatus({ state, throttling, speed, speeds }: Message): void {
+    const label = throttling ? "Slow down the app's HTTP calls"
+      : state === 'CONNECTED' ? 'Update the Peephole library in the app to slow down its calls' : 'Connect an app to slow down its calls';
+    const element = select(speeds, speed, (value) => run(ask('speed', { speed: value })), label);
+    element.disabled = !throttling;
+    this.speed.replaceChildren(element);
   }
 
   setWaiting(element: HTMLElement): void {
@@ -228,33 +239,98 @@ export class NetworkView {
 
   private messages(id: string): HTMLElement {
     let items: SocketMessage[] = [];
-    let chosen = -1;
+    let chosen = new Set<number>();
+    let kept = new Set<number>();
+    let anchor = -1;
     let loading = false;
     let stopped = false;
     const message = h('div', { class: 'details' }, empty('Select a message to see it in full'));
-    const choose = (index: number) => {
-      chosen = index;
+    const count = h('span', { class: 'hint grow' });
+    const copy = (indexes?: number[]) => run(ask('copyMessages', { id, indexes }), 'Copied');
+    const copyChosen = () => { if (chosen.size) copy([...chosen]); };
+    const copyButton = button('Copy Selected', copyChosen);
+    const mark = (indexes: Set<number>) => {
+      chosen = indexes;
+      count.textContent = chosen.size > 1 ? `${chosen.size} messages selected` : 'Drag over messages to select several';
+      copyButton.disabled = !chosen.size;
       list.draw();
-      ask('message', { id, index }).then(
-        (text) => { if (chosen === index) message.replaceChildren(textView(text)); },
-        (error: Error) => { if (chosen === index) message.replaceChildren(empty(error.message)); },
+    };
+    const show = () => {
+      const shown = chosen;
+      if (shown.size !== 1) return message.replaceChildren(empty(shown.size ? `${shown.size} messages selected` : 'Select a message to see it in full'));
+      ask('message', { id, index: [...shown][0] }).then(
+        (text) => { if (chosen === shown) message.replaceChildren(textView(text)); },
+        (error: Error) => { if (chosen === shown) message.replaceChildren(empty(error.message)); },
       );
     };
+    const choose = (index: number) => {
+      kept = new Set();
+      anchor = index;
+      mark(new Set([index]));
+      show();
+    };
+    const extendTo = (index: number) => {
+      const range = items.filter((item) => item.index >= Math.min(anchor, index) && item.index <= Math.max(anchor, index));
+      mark(new Set([...kept, ...range.map((item) => item.index)]));
+    };
+    const press = (event: PointerEvent) => {
+      const index = items[list.indexAt(event.clientY)]?.index;
+      if (event.button !== 0 || index === undefined || event.offsetX > list.element.clientWidth) return;
+      if (event.shiftKey && anchor >= 0) {
+        extendTo(index);
+      } else if (event.ctrlKey || event.metaKey) {
+        const on = !chosen.has(index);
+        kept = new Set([...chosen].filter((other) => other !== index));
+        anchor = index;
+        mark(new Set(on ? [...kept, index] : kept));
+      } else {
+        kept = new Set();
+        anchor = index;
+        mark(new Set([index]));
+      }
+      let y = event.clientY;
+      let last = index;
+      const drag = () => {
+        list.scrollTowards(y);
+        const over = items[list.indexAt(y)]?.index ?? last;
+        if (over !== last) extendTo(last = over);
+      };
+      const timer = window.setInterval(drag, DRAG_SCROLL_MS);
+      dragging = true;
+      list.element.setPointerCapture(event.pointerId);
+      list.element.onpointermove = (move) => { y = move.clientY; drag(); };
+      list.element.onlostpointercapture = () => {
+        clearInterval(timer);
+        dragging = false;
+        list.element.onpointermove = list.element.onlostpointercapture = null;
+        show();
+      };
+    };
+    let dragging = false;
     const list = new VirtualList<SocketMessage>((item) => {
       const arrow = item.direction === 'SENT' ? '↑' : item.direction === 'RECEIVED' ? '↓' : '•';
       const row = h(
-        'div', { class: 'message row', data: { direction: item.direction ?? undefined }, onclick: () => choose(item.index) },
+        'div', { class: 'message row', data: { direction: item.direction ?? undefined } },
         h('span', { class: 'arrow' }, arrow), h('span', { class: 'time' }, item.time),
         h('span', { class: 'grow' }, item.label ? `${item.label}  ${item.text}` : item.text), h('span', { class: 'hint' }, item.size ?? ''),
       );
-      row.classList.toggle('selected', item.index === chosen);
+      row.classList.toggle('selected', chosen.has(item.index));
       return row;
     }, (by) => {
-      const next = items[Math.min(items.length - 1, Math.max(0, items.findIndex((item) => item.index === chosen) + by))];
+      const next = items[Math.min(items.length - 1, Math.max(0, items.findIndex((item) => item.index === anchor) + by))];
       if (!next) return;
       choose(next.index);
       list.reveal(items.indexOf(next));
     });
+    list.element.onpointerdown = press;
+    list.element.addEventListener('keydown', (event) => {
+      if (!(event.ctrlKey || event.metaKey) || (event.key !== 'a' && event.key !== 'c')) return;
+      event.preventDefault();
+      if (event.key === 'c') return copyChosen();
+      mark(new Set(items.map((item) => item.index)));
+      show();
+    });
+    mark(chosen);
     let again = false;
     const load = async () => {
       again = loading;
@@ -264,7 +340,7 @@ export class NetworkView {
         const reply = await ask('messages', { id, from: (items.at(-1)?.index ?? -1) + 1 });
         if (stopped) return;
         items = [...items.filter((item) => item.index >= reply.first), ...reply.messages];
-        list.show(items, true);
+        list.show(items, !dragging);
       } catch {
         return;
       } finally {
@@ -283,7 +359,8 @@ export class NetworkView {
       }, () => {});
     };
     void load();
-    return split('down', 0.5, list.element, message);
+    const bar = h('div', { class: 'bar' }, count, copyButton, button('Copy All', () => copy()));
+    return split('down', 0.5, h('div', { class: 'details' }, bar, list.element), message);
   }
 }
 

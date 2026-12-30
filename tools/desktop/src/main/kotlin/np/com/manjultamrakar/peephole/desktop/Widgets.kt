@@ -115,11 +115,17 @@ fun Glyph(icon: ImageVector, modifier: Modifier = Modifier, tint: Color = Materi
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun IconAction(icon: ImageVector, description: String, enabled: Boolean = true, selected: Boolean = false, onClick: () -> Unit) {
+fun Tip(text: String, content: @Composable () -> Unit) {
     val colors = MaterialTheme.colorScheme
     TooltipArea(tooltip = {
-        Box(Modifier.background(colors.inverseSurface, shape).padding(horizontal = 9.dp, vertical = 5.dp)) { Label(description, color = colors.inverseOnSurface) }
-    }) {
+        Box(Modifier.background(colors.inverseSurface, shape).padding(horizontal = 9.dp, vertical = 5.dp)) { Label(text, color = colors.inverseOnSurface) }
+    }, content = content)
+}
+
+@Composable
+fun IconAction(icon: ImageVector, description: String, enabled: Boolean = true, selected: Boolean = false, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Tip(description) {
         Box(
             Modifier.clip(shape).background(if (selected) colors.secondaryContainer else Color.Transparent)
                 .clickable(enabled, role = Role.Button, onClick = onClick).semantics { contentDescription = description }.padding(7.dp),
@@ -253,7 +259,7 @@ fun <T> Picker(text: String, options: List<T>, enabled: Boolean = true, maxWidth
                 .clickable(enabled && options.isNotEmpty(), role = Role.DropdownList) { open = true }.padding(horizontal = 9.dp, vertical = 5.dp),
             Arrangement.spacedBy(6.dp), Alignment.CenterVertically,
         ) {
-            Label(text, Modifier.weight(1f, fill = false))
+            Label(text, Modifier.weight(1f, fill = false), if (enabled) Color.Unspecified else colors.onSurfaceVariant.copy(alpha = 0.5f))
             Glyph(Icons.Down, size = 14.dp)
         }
         DropdownMenu(open, { open = false }, shape = RoundedCornerShape(10.dp)) {

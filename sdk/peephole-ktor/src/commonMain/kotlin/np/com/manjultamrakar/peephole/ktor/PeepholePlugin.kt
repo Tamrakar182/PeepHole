@@ -3,6 +3,7 @@ package np.com.manjultamrakar.peephole.ktor
 import np.com.manjultamrakar.peephole.Peephole
 import np.com.manjultamrakar.peephole.capture.BodyCapture
 import np.com.manjultamrakar.peephole.capture.GraphQLDetector
+import np.com.manjultamrakar.peephole.capture.Throttling
 import np.com.manjultamrakar.peephole.protocol.Body
 import np.com.manjultamrakar.peephole.protocol.ClientLibrary
 import np.com.manjultamrakar.peephole.protocol.InspectorEvent
@@ -12,6 +13,7 @@ import io.ktor.client.plugins.api.SendingRequest
 import io.ktor.client.plugins.api.createClientPlugin
 import io.ktor.client.plugins.observer.ResponseObserver
 import io.ktor.client.request.HttpRequestBuilder
+import io.ktor.client.statement.HttpReceivePipeline
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsChannel
 import io.ktor.http.Headers
@@ -69,6 +71,7 @@ val PeepholePlugin: ClientPlugin<PeepholePluginConfig> =
                     client = ClientLibrary.KTOR,
                 ),
             )
+            waitToSend(content.contentLength ?: 0)
         }
 
         on(Send) { request ->
@@ -86,6 +89,9 @@ val PeepholePlugin: ClientPlugin<PeepholePluginConfig> =
             onResponse { response -> recordResponse(response) }
         }
         ResponseObserver.install(observer, client)
+        client.receivePipeline.intercept(HttpReceivePipeline.After) { response ->
+            if (Throttling.isActive && CallInfoKey in response.call.attributes) proceedWith(slowedDown(response))
+        }
     }
 
 private fun isWebSocket(request: HttpRequestBuilder, content: OutgoingContent): Boolean =

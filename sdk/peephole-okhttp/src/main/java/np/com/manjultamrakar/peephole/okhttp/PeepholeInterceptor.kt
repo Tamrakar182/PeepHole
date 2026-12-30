@@ -47,6 +47,7 @@ class PeepholeInterceptor : Interceptor {
         )
 
         val response = try {
+            waitToSend(chain.call(), requestBody?.size ?: 0)
             chain.proceed(request)
         } catch (e: Exception) {
             Peephole.emit(InspectorEvent.HttpFailure(id, System.currentTimeMillis(), e.toString(), elapsedMs(startNs)))
@@ -71,7 +72,7 @@ class PeepholeInterceptor : Interceptor {
                 durationMs = durationMs,
             ),
         )
-        return response
+        return slowedDown(response, chain.call())
     }
 
     private fun requestHeaders(request: Request): List<Header> {

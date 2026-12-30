@@ -85,7 +85,7 @@ label { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
   .call { grid-template-columns: 92px 72px 72px minmax(80px, 1fr) 68px; }
   .call :is(.type, .host, .size) { display: none; }
 }
-.message { display: flex; gap: 8px; padding: 0 10px; }
+.message { display: flex; gap: 8px; padding: 0 10px; user-select: none; }
 .message > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .message > :not(.grow) { flex: none; }
 [data-direction=SENT] .arrow { color: var(--success); }

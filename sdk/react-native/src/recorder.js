@@ -2,6 +2,7 @@
 
 const { requestBody } = require('./bodies');
 const { detect } = require('./graphql');
+const { Throttling } = require('./throttling');
 
 const MAX_EVENTS = 1000;
 const MAX_CHARS = 16 * 1024 * 1024;
@@ -28,6 +29,7 @@ class Recorder {
     this.seq = 0;
     this.ids = 0;
     this.sink = null;
+    this.throttling = new Throttling();
   }
 
   nextId() {
@@ -59,7 +61,7 @@ class Recorder {
     const contentType = headers.find(([name]) => name.toLowerCase() === 'content-type')?.[1];
     const body = requestBody(data, contentType, this.maxBody);
     const verb = method.toUpperCase();
-    const call = { id: this.nextId(), start: Date.now(), method: verb, done: false };
+    const call = { id: this.nextId(), start: Date.now(), method: verb, sent: body?.size ?? 0, done: false };
     this.emit('http_request', {
       id: call.id, method: verb, url, headers: this.headers(headers), body,
       graphql: safely(() => detect(verb, url, headers, contentType, body?.text)), client,

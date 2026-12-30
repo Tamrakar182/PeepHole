@@ -62,9 +62,9 @@ import np.com.manjultamrakar.peephole.engine.model.EntryFilter
 import np.com.manjultamrakar.peephole.engine.model.EntryKind
 import np.com.manjultamrakar.peephole.engine.model.HttpEntry
 import np.com.manjultamrakar.peephole.engine.model.NetworkEntry
+import np.com.manjultamrakar.peephole.engine.model.NetworkSpeed
 import np.com.manjultamrakar.peephole.engine.model.StatusFilter
 import np.com.manjultamrakar.peephole.engine.model.WsEntry
-import np.com.manjultamrakar.peephole.protocol.Direction
 import np.com.manjultamrakar.peephole.protocol.Header
 import np.com.manjultamrakar.peephole.protocol.InspectorEvent
 
@@ -113,6 +113,7 @@ fun NetworkScreen(state: AppState) = Column(Modifier.fillMaxSize()) {
             state.filter = filter.copy(kinds = kindFilters.getValue(it))
         }
         Picker(filter.status.label, StatusFilter.entries, option = { Label(it.label, bold = it == filter.status) }) { state.filter = filter.copy(status = it) }
+        SpeedPicker(state)
         Box(Modifier.weight(1f), Alignment.CenterEnd) {
             Label(
                 message ?: if (all.isEmpty()) "" else if (shown.size == all.size) "${all.size} calls" else "${shown.size} of ${all.size} calls",
@@ -132,6 +133,21 @@ fun NetworkScreen(state: AppState) = Column(Modifier.fillMaxSize()) {
         },
         second = selected?.let { { key(it.id) { Details(state, it, revision) } } },
     )
+}
+
+@Composable
+private fun SpeedPicker(state: AppState) {
+    val hint = when {
+        state.supportsThrottling -> "Slow down the app's HTTP calls"
+        state.connected -> "Update the Peephole library in the app to slow down its calls"
+        else -> "Connect an app to slow down its calls"
+    }
+    Tip(hint) {
+        Picker(state.speed.label, NetworkSpeed.entries, state.supportsThrottling, option = {
+            Label(it.label, Modifier.width(110.dp), bold = it == state.speed)
+            Hint(it.details)
+        }) { state.speed = it }
+    }
 }
 
 private val kindFilters = mapOf(
@@ -210,7 +226,7 @@ private fun CallTable(
 }
 
 @Composable
-private fun FollowEnd(list: LazyListState, size: Int, enabled: Boolean) {
+internal fun FollowEnd(list: LazyListState, size: Int, enabled: Boolean) {
     var last by remember { mutableStateOf(size) }
     LaunchedEffect(size, enabled) {
         val end = list.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
@@ -359,51 +375,7 @@ private fun SocketDetails(e: WsEntry, tab: String) = when (tab) {
     else -> Messages(e)
 }
 
-@Composable
-private fun Messages(e: WsEntry) {
-    var selected by remember { mutableStateOf<InspectorEvent?>(null) }
-    val messages = e.messages
-    if (messages.isEmpty()) return EmptyState(Icons.Network, "No messages yet")
-    Split(false, 0.5f, {
-        val list = rememberLazyListState(initialFirstVisibleItemIndex = messages.size)
-        FollowEnd(list, messages.size, enabled = true)
-        Box(Modifier.fillMaxSize()) {
-            LazyColumn(Modifier.fillMaxSize(), list) {
-                items(messages.size) { i -> MessageRow(messages[i], messages[i] === selected) { selected = messages[i] } }
-            }
-            VerticalScrollbar(rememberScrollbarAdapter(list), Modifier.align(Alignment.CenterEnd).fillMaxHeight())
-        }
-    }) {
-        when (val m = selected) {
-            null -> Centered("Select a message to see it in full")
-            is InspectorEvent.WsFrame -> BodyView(m.payload, "Empty message")
-            else -> TextView(describe(m))
-        }
-    }
-}
-
-@Composable
-private fun MessageRow(m: InspectorEvent, selected: Boolean, onClick: () -> Unit) {
-    val signals = LocalSignals.current
-    val colors = MaterialTheme.colorScheme
-    val (arrow, color) = when ((m as? InspectorEvent.WsFrame)?.direction) {
-        Direction.SENT -> "↑" to signals.success
-        Direction.RECEIVED -> "↓" to signals.redirect
-        null -> "•" to colors.onSurfaceVariant
-    }
-    Row(
-        Modifier.fillMaxWidth().background(if (selected) colors.secondaryContainer else Color.Transparent).clickable(onClick = onClick)
-            .padding(start = 8.dp, end = 14.dp, top = 4.dp, bottom = 4.dp),
-    ) {
-        Label(arrow, Modifier.width(20.dp), color, bold = true)
-        Label(EntryText.time(m.timestamp), Modifier.width(106.dp), colors.onSurfaceVariant)
-        val frame = m as? InspectorEvent.WsFrame
-        Label(frame?.label?.let { "$it  " }.orEmpty() + describe(m), Modifier.weight(1f).padding(end = 8.dp))
-        if (frame != null) Label(EntryText.size(frame.payload.size), color = colors.onSurfaceVariant)
-    }
-}
-
-private fun describe(m: InspectorEvent): String = when (m) {
+internal fun describe(m: InspectorEvent): String = when (m) {
     is InspectorEvent.WsFrame -> m.payload.text?.take(500)?.replace('\n', ' ') ?: m.payload.omittedReason ?: "Binary message"
     is InspectorEvent.WsClosing -> "Closing ${m.code} ${m.reason}".trim()
     is InspectorEvent.WsClosed -> "Closed ${m.code} ${m.reason}".trim()

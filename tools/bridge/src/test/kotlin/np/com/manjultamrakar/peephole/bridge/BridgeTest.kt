@@ -184,6 +184,25 @@ class BridgeTest {
     }
 
     @Test
+    fun copiesMessages() {
+        start()
+        waitForCalls()
+        assertEquals("two", ask("copyMessages", "id" to "w", "indexes" to listOf(1)))
+        val all = ask("copyMessages", "id" to "w") as String
+        assertTrue("one" in all && "two" in all)
+        assertEquals("These messages are no longer kept", reply("copyMessages", "id" to "w", "indexes" to listOf(9))["error"])
+    }
+
+    @Test
+    fun changesTheSpeed() {
+        start()
+        ask("speed", "speed" to "SLOW_3G")
+        val status = waitFor("status") { it["speed"] == "SLOW_3G" }
+        assertEquals(false, status["throttling"])
+        assertTrue((status["speeds"] as List<*>).any { it.at("value") == "OFFLINE" })
+    }
+
+    @Test
     fun editsRowsWithoutLosingPrecision() {
         start()
         assertEquals("2.0 KB", (ask("databases") as List<*>).single().at("size"))

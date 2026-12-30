@@ -1,7 +1,9 @@
 package np.com.manjultamrakar.peephole.engine.export
 
 import np.com.manjultamrakar.peephole.engine.model.HttpEntry
+import np.com.manjultamrakar.peephole.engine.format.EntryText
 import np.com.manjultamrakar.peephole.protocol.Body
+import np.com.manjultamrakar.peephole.protocol.Direction
 import np.com.manjultamrakar.peephole.protocol.Header
 import np.com.manjultamrakar.peephole.protocol.InspectorEvent
 import np.com.manjultamrakar.peephole.protocol.Json
@@ -42,15 +44,39 @@ object HttpTextExporter {
     private fun message(startLine: String, headers: List<Header>, body: Body?): String = buildString {
         append(startLine).append('\n')
         headers.forEach { append(it.name).append(": ").append(it.value).append('\n') }
-        val content = when {
-            body == null -> null
-            body.omittedReason != null -> "<body omitted: ${body.omittedReason}>"
-            body.text != null -> body.text + if (body.truncated) "\n<body truncated>" else ""
-            body.base64 != null -> "<binary body, ${body.size} bytes>"
-            else -> null
-        }
+        val content = content(body, "body")
         if (!content.isNullOrEmpty()) append('\n').append(content)
     }.trimEnd() + "\n"
+}
+
+object WsTextExporter {
+    fun messages(messages: List<InspectorEvent>): String =
+        messages.singleOrNull()?.let(::text) ?: messages.joinToString("\n\n") { "${heading(it)}\n${text(it)}" }
+
+    private fun heading(m: InspectorEvent): String {
+        val arrow = when ((m as? InspectorEvent.WsFrame)?.direction) {
+            Direction.SENT -> "↑"
+            Direction.RECEIVED -> "↓"
+            null -> "•"
+        }
+        return "$arrow ${EntryText.time(m.timestamp)}"
+    }
+
+    private fun text(m: InspectorEvent): String = when (m) {
+        is InspectorEvent.WsFrame -> content(m.payload, "message").orEmpty()
+        is InspectorEvent.WsClosing -> "Closing ${m.code} ${m.reason}".trim()
+        is InspectorEvent.WsClosed -> "Closed ${m.code} ${m.reason}".trim()
+        is InspectorEvent.WsFailure -> "Failed: ${m.error}"
+        else -> ""
+    }
+}
+
+private fun content(body: Body?, name: String): String? = when {
+    body == null -> null
+    body.omittedReason != null -> "<$name omitted: ${body.omittedReason}>"
+    body.text != null -> body.text + if (body.truncated) "\n<$name truncated>" else ""
+    body.base64 != null -> "<binary $name, ${body.size} bytes>"
+    else -> null
 }
 
 object HarExporter {

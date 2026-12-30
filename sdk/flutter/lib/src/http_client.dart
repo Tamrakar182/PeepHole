@@ -177,6 +177,7 @@ class _Request implements HttpClientRequest {
   final Capture _body;
   Future<HttpClientResponse>? _closed;
   bool _aborted = false;
+  final _abort = Completer<void>();
 
   @override
   Future<HttpClientResponse> close() => _closed ??= _close();
@@ -185,11 +186,23 @@ class _Request implements HttpClientRequest {
     if (_inner.headers.value(HttpHeaders.upgradeHeader)?.toLowerCase() == 'websocket') return _upgrade();
     _call.request(_headerList(_inner.headers), _body);
     try {
+      await _waitToSend();
       return _Response(await _inner.close(), _call);
     } catch (error) {
       _call.failure(_aborted ? 'Cancelled' : error);
       rethrow;
     }
+  }
+
+  Future<void> _waitToSend() async {
+    final throttling = _call.recorder.throttling;
+    if (!throttling.active) return;
+    await Future.any([Future<void>.delayed(throttling.requestDelay(_body.size)), _abort.future]);
+    if (!throttling.offline || _aborted) return;
+    const error = SocketException('Peephole simulates being offline');
+    _inner.abort(error);
+    unawaited(_inner.done.then((_) {}, onError: (_) {}));
+    throw error;
   }
 
   Future<HttpClientResponse> _upgrade() async {
@@ -215,6 +228,7 @@ class _Request implements HttpClientRequest {
   @override
   void abort([Object? exception, StackTrace? stackTrace]) {
     _aborted = true;
+    if (!_abort.isCompleted) _abort.complete();
     _call
       ..request(_headerList(_inner.headers), _body)
       ..failure('Cancelled');
@@ -332,6 +346,15 @@ class _Response extends _ResponseBase {
   final Capture _body;
   late final Timer _unfinished;
 
+  Stream<List<int>> _arriving() {
+    final throttling = _call.recorder.throttling;
+    if (!throttling.active) return _inner;
+    return _inner.asyncMap((data) async {
+      await Future<void>.delayed(throttling.downloadDelay(data.length));
+      return data;
+    });
+  }
+
   void _finish() {
     _unfinished.cancel();
     _call.response(_inner, _body.size == 0 ? null : _body.toJson());
@@ -344,7 +367,7 @@ class _Response extends _ResponseBase {
     late final StreamController<List<int>> controller;
     controller = StreamController(
       sync: true,
-      onListen: () => source = _inner.listen(
+      onListen: () => source = _arriving().listen(
         (data) {
           _body.add(data);
           controller.add(data);

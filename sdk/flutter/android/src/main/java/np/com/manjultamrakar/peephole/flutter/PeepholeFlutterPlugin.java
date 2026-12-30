@@ -1,6 +1,8 @@
 package np.com.manjultamrakar.peephole.flutter;
 
 import android.content.Context;
+import android.os.Handler;
+import android.os.Looper;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -12,8 +14,11 @@ import io.flutter.plugin.common.MethodCall;
 import io.flutter.plugin.common.MethodChannel;
 import io.flutter.plugin.common.StringCodec;
 
+import kotlin.Unit;
+
 import np.com.manjultamrakar.peephole.Peephole;
 import np.com.manjultamrakar.peephole.capture.BridgeCapture;
+import np.com.manjultamrakar.peephole.capture.Throttling;
 
 public final class PeepholeFlutterPlugin implements FlutterPlugin, MethodChannel.MethodCallHandler {
     private Context context;
@@ -37,7 +42,9 @@ public final class PeepholeFlutterPlugin implements FlutterPlugin, MethodChannel
     @Override
     public void onDetachedFromEngine(@NonNull FlutterPluginBinding binding) {
         control.setMethodCallHandler(null);
-        if (events != null) events.setMessageHandler(null);
+        if (events == null) return;
+        events.setMessageHandler(null);
+        Inspector.ignoreThrottling();
     }
 
     @Override
@@ -48,6 +55,7 @@ public final class PeepholeFlutterPlugin implements FlutterPlugin, MethodChannel
             result.error("not_included", "This build doesn't contain np.com.manjultamrakar:peephole-core", null);
         } else {
             Inspector.start(context, call.argument("options"));
+            Inspector.forwardThrottling(control);
             result.success(null);
         }
     }
@@ -64,6 +72,18 @@ public final class PeepholeFlutterPlugin implements FlutterPlugin, MethodChannel
     private static final class Inspector {
         static void start(Context context, @Nullable String options) {
             Peephole.init(context, BridgeCapture.INSTANCE.config(options == null ? "{}" : options));
+        }
+
+        static void forwardThrottling(MethodChannel control) {
+            Handler main = new Handler(Looper.getMainLooper());
+            Throttling.INSTANCE.observe(line -> {
+                main.post(() -> control.invokeMethod("throttle", line));
+                return Unit.INSTANCE;
+            });
+        }
+
+        static void ignoreThrottling() {
+            Throttling.INSTANCE.observe(null);
         }
 
         static void emit(String line) {

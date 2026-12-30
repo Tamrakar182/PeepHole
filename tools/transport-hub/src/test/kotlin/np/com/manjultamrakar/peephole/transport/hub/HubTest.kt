@@ -8,6 +8,8 @@ import np.com.manjultamrakar.peephole.protocol.Envelope
 import np.com.manjultamrakar.peephole.protocol.EventCodec
 import np.com.manjultamrakar.peephole.protocol.InspectorEvent
 import np.com.manjultamrakar.peephole.protocol.PROTOCOL_VERSION
+import np.com.manjultamrakar.peephole.protocol.Throttle
+import np.com.manjultamrakar.peephole.protocol.ThrottleCodec
 import org.junit.After
 import java.io.BufferedReader
 import java.net.InetAddress
@@ -124,6 +126,22 @@ class HubTest {
         }
         assertEquals(listOf(7L to DbResult.Error("one"), 7L to DbResult.Error("two")), answers.toList())
         links.forEach { it.close() }
+    }
+
+    @Test
+    fun throttlingEndsWithTheToolThatAskedForIt() {
+        val tool = tool()
+        tool.poll()
+        val app = App()
+        eventually { tool.poll().devices.isNotEmpty() }
+        val links = List(2) { tool.open("phone", "dev.app").also { it.input.bufferedReader().event() } }
+        val slow = Throttle(latencyMs = 300)
+        links[0].output.write((ThrottleCodec.encode(slow) + "\n").toByteArray())
+        assertEquals(slow, ThrottleCodec.decode(assertNotNull(app.received.poll(5, TimeUnit.SECONDS))))
+        links[1].close()
+        assertNull(app.received.poll(300, TimeUnit.MILLISECONDS))
+        links[0].close()
+        assertEquals(Throttle.NONE, ThrottleCodec.decode(assertNotNull(app.received.poll(5, TimeUnit.SECONDS))))
     }
 
     @Test

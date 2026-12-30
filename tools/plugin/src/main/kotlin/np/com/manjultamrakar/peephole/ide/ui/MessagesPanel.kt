@@ -1,19 +1,32 @@
 package np.com.manjultamrakar.peephole.ide.ui
 
+import com.intellij.icons.AllIcons
+import com.intellij.openapi.actionSystem.ActionUpdateThread
+import com.intellij.openapi.actionSystem.AnActionEvent
+import com.intellij.openapi.actionSystem.DefaultActionGroup
+import com.intellij.openapi.ide.CopyPasteManager
+import com.intellij.openapi.project.DumbAwareAction
 import com.intellij.openapi.project.Project
 import com.intellij.ui.ColoredTableCellRenderer
 import com.intellij.ui.JBSplitter
+import com.intellij.ui.PopupHandler
 import com.intellij.ui.ScrollPaneFactory
 import com.intellij.ui.SimpleTextAttributes
 import com.intellij.ui.table.JBTable
+import np.com.manjultamrakar.peephole.engine.export.WsTextExporter
 import np.com.manjultamrakar.peephole.engine.format.EntryText
 import np.com.manjultamrakar.peephole.engine.model.WsEntry
 import np.com.manjultamrakar.peephole.protocol.Direction
 import np.com.manjultamrakar.peephole.protocol.InspectorEvent
 import java.awt.BorderLayout
+import java.awt.datatransfer.StringSelection
+import java.awt.datatransfer.Transferable
+import javax.swing.Icon
+import javax.swing.JComponent
 import javax.swing.JPanel
 import javax.swing.JTable
 import javax.swing.ListSelectionModel
+import javax.swing.TransferHandler
 import javax.swing.table.AbstractTableModel
 
 internal class MessagesPanel(project: Project) : JPanel(BorderLayout()) {
@@ -28,7 +41,7 @@ internal class MessagesPanel(project: Project) : JPanel(BorderLayout()) {
     }
     private val table = JBTable(model).apply {
         setShowGrid(false)
-        selectionModel.selectionMode = ListSelectionModel.SINGLE_SELECTION
+        selectionModel.selectionMode = ListSelectionModel.MULTIPLE_INTERVAL_SELECTION
         autoResizeMode = JTable.AUTO_RESIZE_LAST_COLUMN
         columnModel.getColumn(0).apply { preferredWidth = 24; maxWidth = 30 }
         columnModel.getColumn(1).apply { preferredWidth = 95; maxWidth = 120 }
@@ -37,7 +50,9 @@ internal class MessagesPanel(project: Project) : JPanel(BorderLayout()) {
         setDefaultRenderer(Any::class.java, MessageRenderer())
         emptyText.text = "No messages yet"
     }
-    private val payload = BodyViewer(project)
+    private val copySelected = copyAction("Copy Selected Messages", AllIcons.Actions.Copy) { selectedMessages() }
+    private val copyAll = copyAction("Copy All Messages", AllIcons.Actions.Selectall) { messages }
+    private val payload = BodyViewer(project, listOf(copySelected, copyAll), "Message")
 
     init {
         val splitter = JBSplitter(true, 0.45f)
@@ -47,6 +62,22 @@ internal class MessagesPanel(project: Project) : JPanel(BorderLayout()) {
         table.selectionModel.addListSelectionListener { e ->
             if (!e.valueIsAdjusting) showSelected()
         }
+        table.transferHandler = object : TransferHandler() {
+            override fun getSourceActions(c: JComponent) = COPY
+            override fun createTransferable(c: JComponent): Transferable? =
+                selectedMessages().takeIf { it.isNotEmpty() }?.let { StringSelection(WsTextExporter.messages(it)) }
+        }
+        PopupHandler.installPopupMenu(table, DefaultActionGroup(copySelected, copyAll), "PeepholeMessagesPopup")
+    }
+
+    private fun selectedMessages() = table.selectedRows.toList().mapNotNull(messages::getOrNull)
+
+    private fun copyAction(name: String, icon: Icon, content: () -> List<InspectorEvent>) = object : DumbAwareAction(name, null, icon) {
+        override fun actionPerformed(e: AnActionEvent) = CopyPasteManager.getInstance().setContents(StringSelection(WsTextExporter.messages(content())))
+        override fun update(e: AnActionEvent) {
+            e.presentation.isEnabled = content().isNotEmpty()
+        }
+        override fun getActionUpdateThread() = ActionUpdateThread.EDT
     }
 
     fun show(entry: WsEntry) {
@@ -65,6 +96,7 @@ internal class MessagesPanel(project: Project) : JPanel(BorderLayout()) {
     }
 
     private fun showSelected() {
+        if (table.selectedRowCount > 1) return payload.show("${table.selectedRowCount} messages selected", null, null)
         val m = messages.getOrNull(table.selectedRow) ?: return
         when (m) {
             is InspectorEvent.WsFrame -> payload.showBody(m.payload)

@@ -1,8 +1,9 @@
 'use strict';
 
 const { textBody, bytesBody, blobBody, omitted, isBlob } = require('./bodies');
-const { bytesOf } = require('./bytes');
+const { bytesOf, utf8Length } = require('./bytes');
 const { safely } = require('./recorder');
+const { pause } = require('./throttling');
 
 const BODY_WAIT_MS = 500;
 const INSPECTED = Symbol.for('peephole.inspected');
@@ -22,14 +23,16 @@ function inspectFetch(recorder, realFetch, state) {
   if (realFetch[INSPECTED]) return realFetch;
   const inspected = function fetch(input, init) {
     const call = safely(() => begin(recorder, input, init));
-    const before = state.insideFetch;
-    state.insideFetch = true;
-    let result;
-    try {
-      result = realFetch.apply(this, arguments);
-    } finally {
-      state.insideFetch = before;
-    }
+    const send = () => {
+      const before = state.insideFetch;
+      state.insideFetch = true;
+      try {
+        return realFetch.apply(this, arguments);
+      } finally {
+        state.insideFetch = before;
+      }
+    };
+    const result = call && recorder.throttling.active ? sendSlowly(recorder.throttling, call, init?.signal ?? input?.signal, send) : send();
     if (!call) return result;
     return result.then(
       (response) => {
@@ -44,6 +47,12 @@ function inspectFetch(recorder, realFetch, state) {
   };
   inspected[INSPECTED] = true;
   return inspected;
+}
+
+async function sendSlowly(throttling, call, signal, send) {
+  await pause(throttling.requestDelay(call.sent), signal);
+  if (throttling.offline) throw new TypeError('Network request failed');
+  return send();
 }
 
 function begin(recorder, input, init) {
@@ -91,6 +100,17 @@ class ResponseWatcher {
     else this.finish(textBody(JSON.stringify(value), this.contentType, max));
   }
 
+  async slowDown(value) {
+    const size = safely(() => this.sizeOf(value));
+    await pause(this.recorder.throttling.downloadDelay(size));
+    return value;
+  }
+
+  sizeOf(value) {
+    if (typeof value === 'string') return utf8Length(value);
+    return bytesOf(value)?.length ?? (isBlob(value) ? value.size : utf8Length(JSON.stringify(value)));
+  }
+
   watch(response) {
     if (this.call.done) return;
     const access = { original: false, stream: undefined, source: undefined };
@@ -109,7 +129,8 @@ class ResponseWatcher {
       define(response, name, () => {
         const first = !this.started;
         this.started = true;
-        const result = during(() => method.call(response));
+        const read = during(() => method.call(response));
+        const result = first && this.recorder.throttling.active ? read.then((value) => this.slowDown(value)) : read;
         result.then(
           (value) => safely(() => this.read(value)),
           (error) => safely(() => first && this.finish(omitted(`Reading the body failed: ${error?.message ?? error}`, this.contentType))),
@@ -176,6 +197,8 @@ class ResponseWatcher {
             controller.error(error);
             return;
           }
+          const { throttling } = this.recorder;
+          if (!result.done && throttling.active) await pause(throttling.downloadDelay(bytesOf(result.value)?.length));
           if (result.done) {
             done();
             controller.close();

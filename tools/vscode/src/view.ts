@@ -101,7 +101,8 @@ export class InspectorView implements vscode.WebviewViewProvider, vscode.Disposa
       case 'start': return this.restart();
       case 'settings': return vscode.commands.executeCommand('workbench.action.openSettings', 'peephole');
       case 'copyText': return vscode.env.clipboard.writeText(params.text as string);
-      case 'copy': return vscode.env.clipboard.writeText((await this.ask(method, params)) as string);
+      case 'copy':
+      case 'copyMessages': return vscode.env.clipboard.writeText((await this.ask(method, params)) as string);
       case 'openText': return openText(params.text as string, params.language as string | null);
       case 'har': return saveHar((await this.ask(method, params)) as string);
       default: return this.ask(method, params);

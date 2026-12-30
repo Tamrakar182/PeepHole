@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'throttling.dart';
+
 class Recorder {
   Recorder(this._send, {this.maxBodyBytes = 256 * 1024, this.maxFrameBytes = 64 * 1024, Set<String> ignoredHosts = const {}, String? runId})
       : _ignoredHosts = {for (final host in ignoredHosts) host.toLowerCase()},
@@ -14,6 +16,7 @@ class Recorder {
   final String _runId;
   int _ids = 0;
   bool enabled = true;
+  final throttling = Throttling();
 
   bool wants(Uri url) => enabled && !_ignoredHosts.contains(url.host.toLowerCase());
 

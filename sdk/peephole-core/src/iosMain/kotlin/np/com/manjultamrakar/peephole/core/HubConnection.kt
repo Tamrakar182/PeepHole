@@ -127,6 +127,7 @@ internal class HubConnection(private val url: String, private val hub: EventHub)
         }
 
         private fun answer(line: String) {
+            if (hub.throttle(this, line)) return
             val (id, request) = DbCodec.decodeRequest(line) ?: return
             dispatch_async(dispatch_get_global_queue(0, 0u)) {
                 val result = request?.let(hub::handle) ?: DbResult.Error("Not supported by this version of the Peephole library")

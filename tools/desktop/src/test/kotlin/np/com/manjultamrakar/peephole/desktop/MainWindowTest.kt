@@ -1,5 +1,6 @@
 package np.com.manjultamrakar.peephole.desktop
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -17,6 +18,9 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
+import java.awt.Toolkit
+import java.awt.datatransfer.DataFlavor
+import java.awt.datatransfer.StringSelection
 import java.io.File
 import java.io.InputStream
 import java.net.InetAddress
@@ -36,6 +40,7 @@ import np.com.manjultamrakar.peephole.engine.connection.AppLink
 import np.com.manjultamrakar.peephole.engine.connection.DeviceSnapshot
 import np.com.manjultamrakar.peephole.engine.connection.DeviceState
 import np.com.manjultamrakar.peephole.engine.connection.Transport
+import np.com.manjultamrakar.peephole.engine.model.NetworkSpeed
 import np.com.manjultamrakar.peephole.protocol.Body
 import np.com.manjultamrakar.peephole.protocol.ClientLibrary
 import np.com.manjultamrakar.peephole.protocol.DbCodec
@@ -50,17 +55,21 @@ import np.com.manjultamrakar.peephole.protocol.Direction
 import np.com.manjultamrakar.peephole.protocol.Envelope
 import np.com.manjultamrakar.peephole.protocol.EventCodec
 import np.com.manjultamrakar.peephole.protocol.FEATURE_DATABASE
+import np.com.manjultamrakar.peephole.protocol.FEATURE_THROTTLING
 import np.com.manjultamrakar.peephole.protocol.FrameType
 import np.com.manjultamrakar.peephole.protocol.GraphQLInfo
 import np.com.manjultamrakar.peephole.protocol.GraphQLOperationType
 import np.com.manjultamrakar.peephole.protocol.Header
 import np.com.manjultamrakar.peephole.protocol.InspectorEvent
 import np.com.manjultamrakar.peephole.protocol.PROTOCOL_VERSION
+import np.com.manjultamrakar.peephole.protocol.Throttle
+import np.com.manjultamrakar.peephole.protocol.ThrottleCodec
 
 @OptIn(ExperimentalTestApi::class)
 class MainWindowTest {
     private val server = ServerSocket(0, 5, InetAddress.getLoopbackAddress())
     private val requests = CopyOnWriteArrayList<DbRequest>()
+    private val throttles = CopyOnWriteArrayList<Throttle>()
     private val approved = CopyOnWriteArrayList<String>()
     private val transport = object : Transport {
         override fun poll() = DeviceSnapshot(
@@ -100,7 +109,7 @@ class MainWindowTest {
         val t = 1_798_188_000_000
         fun write(line: String) = synchronized(socket) { socket.getOutputStream().write((line + "\n").toByteArray()) }
         fun say(e: InspectorEvent) = write(EventCodec.encode(Envelope(if (e is InspectorEvent.Hello) 0 else ++seq, e)))
-        say(InspectorEvent.Hello(1, PROTOCOL_VERSION, "com.example.shop", "com.example.shop", "Shop", 4711, "0.2.0", listOf(FEATURE_DATABASE)))
+        say(InspectorEvent.Hello(1, PROTOCOL_VERSION, "com.example.shop", "com.example.shop", "Shop", 4711, "0.2.0", listOf(FEATURE_DATABASE, FEATURE_THROTTLING)))
         fun json(text: String) = Body(text = text, contentType = "application/json", size = text.length.toLong())
         fun call(id: Int, method: String, url: String, code: Int, request: Body?, response: String, gql: GraphQLInfo? = null) {
             say(InspectorEvent.HttpRequest("$id", t + id * 730, method, url, listOf(Header("Accept", "application/json"), Header("Authorization", "██")), request, gql, ClientLibrary.OKHTTP))
@@ -118,6 +127,7 @@ class MainWindowTest {
         say(InspectorEvent.WsFrame("6", t + 5300, Direction.RECEIVED, FrameType.TEXT, json("""{"lamp":38.9}""")))
         thread(isDaemon = true) {
             socket.getInputStream().bufferedReader().forEachLine { line ->
+                ThrottleCodec.decode(line)?.let { throttles += it }
                 val (id, request) = DbCodec.decodeRequest(line) ?: return@forEachLine
                 requests += request!!
                 write(DbCodec.encodeResult(id, answer(request)))
@@ -183,6 +193,46 @@ class MainWindowTest {
         click("""{"lamp":38.9}""")
         appears("38.9")
         picture("websocket")
+    }
+
+    @Test
+    fun dragsOverMessagesToCopyThem() = window {
+        click("/prices")
+        click("Messages")
+        appears("""{"subscribe":"lamp"}""")
+        val row = onNodeWithText("""{"subscribe":"lamp"}""")
+        row.performMouseInput {
+            moveTo(center)
+            press()
+            moveBy(Offset(0f, 10f))
+            moveBy(Offset(0f, height.toFloat()))
+            release()
+        }
+        appears("2 of 2 messages selected")
+        picture("websocket-selection")
+        val clipboard = Toolkit.getDefaultToolkit().systemClipboard
+        val before = runCatching { clipboard.getData(DataFlavor.stringFlavor) as String }.getOrNull()
+        try {
+            click("Copy selected")
+            val copied = clipboard.getData(DataFlavor.stringFlavor) as String
+            assertTrue("lamp\"}" in copied && "38.9" in copied, copied)
+        } finally {
+            before?.let { clipboard.setContents(StringSelection(it), null) }
+        }
+        row.performClick()
+        gone("messages selected")
+    }
+
+    @Test
+    fun changesTheNetworkSpeed() = window {
+        click("No throttling")
+        appears("400 kbps")
+        picture("speeds")
+        click("3G")
+        waitUntil("the app is told", 5_000) { throttles.isNotEmpty() }
+        assertEquals(NetworkSpeed.SLOW_3G.throttle, throttles.last())
+        appears("3G")
+        picture("speed")
     }
 
     @Test
