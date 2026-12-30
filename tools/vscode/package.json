@@ -1,0 +1,55 @@
+{
+  "name": "peephole",
+  "displayName": "Peephole",
+  "description": "See the network traffic and databases of your Android, iOS, React Native, Expo or Flutter app while it runs.",
+  "version": "0.4.0",
+  "publisher": "manjul-tamrakar",
+  "license": "MIT",
+  "private": true,
+  "homepage": "https://github.com/Tamrakar182/PeepHole",
+  "repository": { "type": "git", "url": "https://github.com/Tamrakar182/PeepHole.git", "directory": "tools/vscode" },
+  "bugs": { "url": "https://github.com/Tamrakar182/PeepHole/issues" },
+  "icon": "media/icon.png",
+  "categories": ["Debuggers", "Other"],
+  "keywords": ["network", "inspector", "android", "ios", "react-native", "flutter", "graphql", "websocket", "sqlite"],
+  "engines": { "vscode": "^1.100.0" },
+  "extensionKind": ["ui"],
+  "main": "./dist/extension.js",
+  "activationEvents": [],
+  "capabilities": { "untrustedWorkspaces": { "supported": true }, "virtualWorkspaces": true },
+  "contributes": {
+    "viewsContainers": { "panel": [{ "id": "peephole", "title": "Peephole", "icon": "media/panel.svg" }] },
+    "views": { "peephole": [{ "id": "peephole.inspector", "name": "Peephole", "type": "webview", "icon": "media/panel.svg" }] },
+    "commands": [
+      { "command": "peephole.open", "title": "Open", "category": "Peephole" },
+      { "command": "peephole.restart", "title": "Restart", "category": "Peephole" },
+      { "command": "peephole.allowRealDevices", "title": "Allow or Block Real Devices on This Network", "category": "Peephole" }
+    ],
+    "configuration": {
+      "title": "Peephole",
+      "properties": {
+        "peephole.adbPath": {
+          "type": "string", "default": "", "scope": "machine",
+          "description": "Path of adb or the Android SDK folder. Found automatically when empty."
+        },
+        "peephole.javaHome": {
+          "type": "string", "default": "", "scope": "machine",
+          "description": "Folder of a Java 21 or newer installation to use instead of the one that comes with Peephole."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "check": "tsc -p tsconfig.json && tsc -p webview/tsconfig.json",
+    "test": "node --test test/*.test.ts",
+    "package": "vsce package --no-dependencies"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/vscode": "~1.100.0",
+    "@vscode/vsce": "^4.1.1",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.1.2"
+  }
+}

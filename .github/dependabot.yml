@@ -21,6 +21,15 @@ updates:
     groups:
       flutter: { patterns: ['*'], update-types: [minor, patch] }
   - package-ecosystem: npm
+    directory: /tools/vscode
+    schedule: { interval: monthly }
+    groups:
+      vscode: { patterns: ['*'], update-types: [minor, patch] }
+    ignore:
+      - dependency-name: '@types/vscode'
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
+  - package-ecosystem: npm
     directory: /sample-expo
     schedule: { interval: monthly }
     ignore:

@@ -5,7 +5,7 @@ tasks=(
   :protocol:jvmTest
   :sdk:peephole-{core,ktor}:testAndroidHostTest
   :sdk:peephole-{okhttp,room}:testDebugUnitTest
-  :tools:{engine,transport-adb,transport-hub,mcp,desktop}:test
+  :tools:{engine,transport-adb,transport-hub,mcp,bridge,desktop}:test
   {:protocol,:sdk:peephole-core,:sdk:peephole-ktor}:compileCommonMainKotlinMetadata
   :sample:assembleDebug :sample:assembleRelease
 )

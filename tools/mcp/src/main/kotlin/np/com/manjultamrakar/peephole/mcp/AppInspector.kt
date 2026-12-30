@@ -134,7 +134,7 @@ internal class AppInspector(transports: List<Transport>, private val warmUpMs: L
     }
 
     companion object {
-        const val NEEDS_APPROVAL = "A device waits for permission: ask the user to allow it in the Peephole desktop app or Android Studio."
+        const val NEEDS_APPROVAL = "A device waits for permission: ask the user to allow it in the Peephole desktop app, Android Studio or VS Code."
         private const val CONNECT_TIMEOUT_MS = 8_000L
         private const val SETTLE_TIMEOUT_MS = 5_000L
         private const val SETTLE_NS = 300_000_000L
