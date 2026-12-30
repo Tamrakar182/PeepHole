@@ -1,0 +1,36 @@
+name: Publish VS Code extension
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release to publish, such as v0.5.0
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: npm ci
+        working-directory: tools/vscode
+      - name: Download the extension from the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ inputs.tag }}
+        run: gh release download "$TAG" --pattern '*.vsix' --dir "$RUNNER_TEMP/vsix"
+      - run: npx vsce publish --oidc --skip-duplicate --packagePath "$RUNNER_TEMP"/vsix/*.vsix
+        working-directory: tools/vscode
