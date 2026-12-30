@@ -26,8 +26,9 @@
    - `JETBRAINS_MARKETPLACE_TOKEN=… ./gradlew :tools:plugin:publishPlugin` publishes the IDE plugin. Skip it if nothing changed in what
      the plugin does, and say in `CHANGELOG.md` which version stays on the Marketplace.
 5. React Native: `npm login`, then `npm publish` in `sdk/react-native`.
-6. VS Code: download the `.vsix` files of the release, then `npx vsce publish --packagePath peephole-vscode-*.vsix` in `tools/vscode`.
-   Needs the publisher named in `tools/vscode/package.json` on the Visual Studio Marketplace.
+6. VS Code: run the *Publish VS Code extension* workflow on `main` with the tag, or `gh workflow run publish-vscode.yml -f tag=v<version>`.
+   It uploads the `.vsix` files of the release and skips those already published. It signs in through the Trusted Publishing policy of
+   the publisher `manjul-tamrakar` on the Visual Studio Marketplace, which names this workflow file.
 7. Flutter, once the libraries are on Maven Central, because the plugin downloads them from there:
    `./gradlew :sdk:peephole-core:flutterPackage`, then `flutter pub publish` in `sdk/flutter`.
 
