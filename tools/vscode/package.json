@@ -3,7 +3,7 @@
   "displayName": "Peephole",
   "description": "See the network traffic and databases of your Android, iOS, React Native, Expo or Flutter app while it runs.",
   "version": "0.4.0",
-  "publisher": "tamrakar182",
+  "publisher": "manjul-tamrakar",
   "license": "MIT",
   "private": true,
   "homepage": "https://github.com/Tamrakar182/PeepHole",
