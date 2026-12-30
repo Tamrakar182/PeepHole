@@ -2,7 +2,9 @@
 
 The release workflow uses the section named after the version as the release notes.
 
-## Unreleased
+## 0.5.0
+
+The desktop app and the MCP server are updated, and there is a new VS Code extension. The Swift package stays at 0.4.0, the libraries for Android, React Native and Flutter at 0.3.0, and the IDE plugin on JetBrains Marketplace at 0.3.2.
 
 - A VS Code extension shows calls and databases in the editor's panel. It brings its own Java.
 - An installer for the desktop app on Windows. The title bar follows the theme.

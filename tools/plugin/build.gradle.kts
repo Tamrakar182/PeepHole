@@ -54,6 +54,10 @@ intellijPlatform {
         name = "Peephole"
         version = project.version.toString()
         changeNotes = """
+            <h3>0.5.0</h3>
+            <ul>
+              <li>No changes in the plugin. Peephole is now also available for VS Code and as a Windows app.</li>
+            </ul>
             <h3>0.4.0</h3>
             <ul>
               <li><b>Databases of iOS apps</b>: browse and edit SwiftData, Core Data and other SQLite files. Needs version 0.4.0 of the Swift package.</li>
