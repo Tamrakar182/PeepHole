@@ -24,6 +24,7 @@ sqliteJdbc = "3.55.0.0"
 sqliteBundled = "2.5.2"
 androidxTestRunner = "1.7.0"
 vanniktechPublish = "0.37.0"
+klibsIoNotifier = "0.0.1"
 jna = "5.19.1"
 
 [libraries]
@@ -62,3 +63,4 @@ compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "
 intellij-platform = { id = "org.jetbrains.intellij.platform", version.ref = "intellijPlatform" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 vanniktech-publish = { id = "com.vanniktech.maven.publish", version.ref = "vanniktechPublish" }
+klibs-io-notifier = { id = "org.jetbrains.kotlin.klibs-io-notifier", version.ref = "klibsIoNotifier" }

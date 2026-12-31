@@ -45,6 +45,7 @@ import okhttp3.WebSocketListener
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlin.time.Duration.Companion.milliseconds
 
 class MainActivity : Activity() {
 
@@ -171,7 +172,7 @@ class MainActivity : Activity() {
             send("""{"id":"1","type":"subscribe","payload":{"operationName":"OnPrice","query":"subscription OnPrice { price(symbol: \"ACME\") { value } }"}}""")
             send("""{"id":"1","type":"next","payload":{"data":{"price":{"value":42.0}}}}""")
             send("""{"id":"1","type":"complete"}""")
-            withTimeoutOrNull(5_000) {
+            withTimeoutOrNull(5_000.milliseconds) {
                 repeat(5) {
                     val frame = incoming.receive()
                     if (frame is Frame.Text) append("Ktor WS ↓ ${frame.readText().take(60)}")
