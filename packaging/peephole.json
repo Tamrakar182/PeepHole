@@ -1,0 +1,14 @@
+{
+    "version": "@VERSION@",
+    "description": "Network and database inspector for mobile apps",
+    "homepage": "https://github.com/Tamrakar182/PeepHole",
+    "license": "MIT",
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/Tamrakar182/PeepHole/releases/download/v@VERSION@/peephole-@VERSION@-windows-x64.zip",
+            "hash": "@SHA256@"
+        }
+    },
+    "extract_dir": "Peephole",
+    "shortcuts": [["Peephole.exe", "Peephole"]]
+}

@@ -1,19 +1,19 @@
 # Peephole
 
-[![Maven Central](https://img.shields.io/maven-central/v/np.com.manjultamrakar/peephole-okhttp?label=Maven%20Central&logo=apachemaven)](https://central.sonatype.com/namespace/np.com.manjultamrakar)
-[![npm](https://img.shields.io/npm/v/react-native-peephole?logo=npm)](https://www.npmjs.com/package/react-native-peephole)
-[![pub.dev](https://img.shields.io/pub/v/peephole_flutter?logo=dart&label=pub.dev)](https://pub.dev/packages/peephole_flutter)
-[![JetBrains Marketplace](https://img.shields.io/jetbrains/plugin/v/36219?label=JetBrains%20Marketplace&logo=jetbrains)](https://plugins.jetbrains.com/plugin/36219-peephole)
+[![Latest release](https://img.shields.io/github/v/release/Tamrakar182/PeepHole?label=Release)](https://github.com/Tamrakar182/PeepHole/releases/latest)
 [![CI](https://github.com/Tamrakar182/PeepHole/actions/workflows/ci.yml/badge.svg)](https://github.com/Tamrakar182/PeepHole/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 See the network traffic and databases of your mobile app while it runs: REST, GraphQL and WebSocket
 calls, and Room, SwiftData, Core Data and SQLite databases.
-Works with Android, iOS, React Native, Expo and Flutter apps.
 
-Look at them in the **desktop app** for Mac and Windows, in **Android Studio** or **VS Code**, or let
-a **coding agent** read them through the MCP server. All of them
-can run at the same time. Traffic goes straight from your device to your computer, never through
+**View it in:** [macOS app](#macos) · [Windows app](#windows) · [Android Studio and IntelliJ IDEA](#android-studio-and-intellij-idea) ·
+[VS Code](#vs-code) · [coding agents](#coding-agents)
+
+**Works with apps made with:** [Android](#android) · [iOS](#ios) · [Kotlin Multiplatform](#kotlin-multiplatform) ·
+[React Native and Expo](#react-native-and-expo) · [Flutter](#flutter)
+
+All of the tools can run at the same time. Traffic goes straight from your device to your computer, never through
 logcat.
 
 ![Calls list with a formatted, foldable JSON response](docs/screenshots/1-response.png)
@@ -30,33 +30,96 @@ logcat.
 |--------------------------------------------------------------------------------------|-----------------------------------------------------------------|
 | ![Rows of a table with a JSON cell shown formatted](docs/screenshots/6-database.png) | ![SQL console with a joined result](docs/screenshots/7-sql.png) |
 
-## Get started
+## Install
 
-**1. Install a tool on your computer**
+You need two things: [a tool](#1-install-a-tool-on-your-computer) on your computer, and
+[the library](#2-add-the-library-to-your-app) in your app.
 
-| Tool                                     | Install                                                                 |
-|------------------------------------------|-------------------------------------------------------------------------|
-| Desktop app, for Macs with Apple silicon | `brew install --cask tamrakar182/tap/peephole-app`                      |
-| Desktop app, for Windows (x64)           | The `.msi` of the [latest release](https://github.com/Tamrakar182/PeepHole/releases/latest) |
-| VS Code 1.100 or newer                   | The `.vsix` for your system from the [latest release](https://github.com/Tamrakar182/PeepHole/releases/latest), with *Extensions: Install from VSIX…* |
-| Android Studio 2025.3 or newer           | **Peephole** in Settings → Plugins → Marketplace                        |
-| MCP server for coding agents             | Part of the desktop app, or `brew install tamrakar182/tap/peephole-mcp` |
+### 1. Install a tool on your computer
 
-Apple hasn't checked the desktop app, so macOS blocks it the first time: allow it in System
-Settings → Privacy & Security →
-Open Anyway. The Windows installer isn't signed: if SmartScreen stops it, choose More info → Run
-anyway. For Linux, [build it from source](#build-from-source).
+Choose one or more.
 
-**2. Add the library to your app**
+#### macOS
 
-| App                                             | Library                                             | Records                                        | Databases                    |
-|-------------------------------------------------|-----------------------------------------------------|------------------------------------------------|------------------------------|
-| [Android](#android)                             | `peephole-okhttp`, `peephole-ktor`, `peephole-room` | OkHttp (Retrofit, Apollo) and Ktor             | Room and SQLite              |
-| [iOS](#ios)                                     | `Peephole`, a Swift package                         | `URLSession` (Alamofire) and Ktor              | SwiftData, Core Data, SQLite |
-| [React Native and Expo](#react-native-and-expo) | `react-native-peephole`                             | `fetch`, `XMLHttpRequest` (axios), `WebSocket` | Not yet                      |
-| [Flutter](#flutter)                             | `peephole_flutter`                                  | `dart:io` (`http`, `dio`), `WebSocket`         | SQLite, on Android           |
+[![Install with Homebrew](https://img.shields.io/badge/Homebrew-peephole--app-FBB040?style=for-the-badge&logo=homebrew&logoColor=white)](https://github.com/Tamrakar182/homebrew-tap)
+[![Download the .dmg for Apple silicon](https://img.shields.io/badge/Download-.dmg-000000?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/Tamrakar182/PeepHole/releases/latest)
 
-**3. Run the app in a debug build**, open a tool, and choose the device and the app at the top.
+For Macs with Apple silicon.
+
+```sh
+brew install --cask tamrakar182/tap/peephole-app
+```
+
+Or download the `.dmg` from the [latest release](https://github.com/Tamrakar182/PeepHole/releases/latest). Apple hasn't checked the app, so macOS
+blocks it the first time: allow it in System Settings → Privacy & Security → Open Anyway.
+
+#### Windows
+
+[![Download the .msi for Windows x64](https://img.shields.io/badge/Download-.msi-0078D4?style=for-the-badge)](https://github.com/Tamrakar182/PeepHole/releases/latest)
+[![Download the portable .zip for Windows x64](https://img.shields.io/badge/Portable-.zip-0078D4?style=for-the-badge)](https://github.com/Tamrakar182/PeepHole/releases/latest)
+[![Install with Scoop](https://img.shields.io/badge/Scoop-peephole-5E81AC?style=for-the-badge)](#windows)
+
+For Windows x64. Download `peephole-<version>-windows-x64.msi` from the
+[latest release](https://github.com/Tamrakar182/PeepHole/releases/latest) and open it. The installer isn't signed: if
+SmartScreen stops it, choose More info → Run anyway.
+
+Or install it with [Scoop](https://scoop.sh):
+
+```powershell
+scoop install https://github.com/Tamrakar182/PeepHole/releases/latest/download/peephole.json
+```
+
+To use it without installing, download `peephole-<version>-windows-x64.zip` from the same release, unpack it and open
+`Peephole.exe`.
+
+#### Android Studio and IntelliJ IDEA
+
+[![Get it on JetBrains Marketplace](https://img.shields.io/jetbrains/plugin/v/36219?style=for-the-badge&label=JetBrains%20Marketplace&logo=jetbrains&color=087CFA)](https://plugins.jetbrains.com/plugin/36219-peephole)
+
+For version 2025.3 or newer. IntelliJ IDEA also needs its Android plugin.
+
+Open Settings → Plugins → Marketplace, search for **Peephole** and install it.
+
+#### VS Code
+
+[![Get it on Visual Studio Marketplace](https://img.shields.io/badge/Visual%20Studio%20Marketplace-Install-007ACC?style=for-the-badge)](https://marketplace.visualstudio.com/items?itemName=manjul-tamrakar.peephole)
+
+For VS Code 1.100 or newer, on macOS, Windows and Linux. Search for **Peephole** in the Extensions view, or run:
+
+```sh
+code --install-extension manjul-tamrakar.peephole
+```
+
+#### Coding agents
+
+The MCP server is part of the macOS and Windows apps. To install it alone with Homebrew:
+
+```sh
+brew install tamrakar182/tap/peephole-mcp
+```
+
+Without Homebrew, unpack `peephole-mcp-<version>.zip` from the
+[latest release](https://github.com/Tamrakar182/PeepHole/releases/latest); it needs Java 21. Then
+[connect it to your agent](#mcp-server-for-coding-agents).
+
+#### Linux
+
+Use the [VS Code extension](#vs-code) or the [Android Studio plugin](#android-studio-and-intellij-idea). There is no
+ready-made desktop app, but you can [build it from source](#build-from-source).
+
+### 2. Add the library to your app
+
+| App | Get it from | Install | Records | Databases |
+|---|---|---|---|---|
+| [Android](#android) | [![Maven Central](https://img.shields.io/maven-central/v/np.com.manjultamrakar/peephole-okhttp?label=Maven%20Central&logo=apachemaven)](https://central.sonatype.com/namespace/np.com.manjultamrakar) | [Gradle setup](#android) | OkHttp (Retrofit, Apollo) and Ktor | Room and SQLite |
+| [Kotlin Multiplatform](#kotlin-multiplatform) | [![Maven Central](https://img.shields.io/maven-central/v/np.com.manjultamrakar/peephole-ktor?label=Maven%20Central&logo=apachemaven)](https://central.sonatype.com/artifact/np.com.manjultamrakar/peephole-ktor) | [Gradle setup](#kotlin-multiplatform) | Ktor, on Android and iOS | Room and SQLite, on Android |
+| [iOS](#ios) | [![Swift Package Manager](https://img.shields.io/badge/Swift%20Package-Peephole-F05138?logo=swift&logoColor=white)](#ios) | [Xcode setup](#ios) | `URLSession` (Alamofire) | SwiftData, Core Data, SQLite |
+| [React Native and Expo](#react-native-and-expo) | [![npm](https://img.shields.io/npm/v/react-native-peephole?logo=npm)](https://www.npmjs.com/package/react-native-peephole) | `npm install react-native-peephole` | `fetch`, `XMLHttpRequest` (axios), `WebSocket` | Not yet |
+| [Flutter](#flutter) | [![pub.dev](https://img.shields.io/pub/v/peephole_flutter?logo=dart&label=pub.dev)](https://pub.dev/packages/peephole_flutter) | `flutter pub add peephole_flutter` | `dart:io` (`http`, `dio`), `WebSocket` | SQLite, on Android |
+
+### 3. Run your app
+
+Run a debug build, open a tool, and choose the device and the app at the top.
 Emulators, simulators and Android
 devices with USB debugging connect by themselves. For others,
 see [Real devices over Wi-Fi](#real-devices-over-wi-fi).
@@ -183,13 +246,35 @@ works only in those with
 "Debug" in their name, such as `Debug Staging`. Simulators on Intel Macs aren't supported; there
 `start()` does nothing.
 
-Kotlin Multiplatform apps can use `PeepholePlugin` for Ktor and call `Peephole.start()` in debug
-builds. Use one of the two, or
-calls of Ktor's Darwin engine show up twice.
-
 Not recorded: background sessions. Calls are made by Peephole's own session, so certificate pinning
 and client certificates
 in your session delegate don't apply; list such hosts in `Peephole.Options.ignoredHosts`.
+
+## Kotlin Multiplatform
+
+For Ktor in shared code, on Android, iOS devices and simulators on Apple silicon:
+
+```kotlin
+kotlin {
+    sourceSets {
+        commonMain.dependencies {
+            implementation("np.com.manjultamrakar:peephole-ktor:0.6.0")
+        }
+    }
+}
+```
+
+Install `PeepholePlugin` in your `HttpClient` as shown for [Ktor](#android), in debug builds only. On Android the library
+starts itself. On iOS, call `Peephole.start()` in debug builds before the first request.
+
+There is no no-op version for shared code, so the library is in release builds too. Keep it from starting there
+with this in `src/release/AndroidManifest.xml` of your Android app, inside `<application>`:
+
+```xml
+<meta-data android:name="np.com.manjultamrakar.peephole.AUTO_INIT" android:value="false" />
+```
+
+On iOS, use either this library or the [Swift package](#ios), not both: calls of Ktor's Darwin engine would show up twice.
 
 ## React Native and Expo
 
@@ -302,6 +387,12 @@ on Windows, in Command Prompt (the Connect page of the app shows the full path):
 
 ```
 claude mcp add peephole -- "%LOCALAPPDATA%\Peephole\Peephole.exe" mcp
+```
+
+or, if you installed it with Scoop:
+
+```
+claude mcp add peephole -- "%USERPROFILE%\scoop\apps\peephole\current\Peephole.exe" mcp
 ```
 
 or with the `peephole-mcp` formula:

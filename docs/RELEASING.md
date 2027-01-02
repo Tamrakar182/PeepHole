@@ -15,7 +15,8 @@
    has to happen before the tag, because the Release workflow stops when the framework is missing or isn't the one in `Package.swift`.
    Never replace the zip of a published release.
 3. When CI is green on `main`, tag that commit `v<version>` and push the tag. The Release workflow tests it and publishes the
-   release with the MCP server, then adds the Windows installer and the VS Code extension for every system. The Swift package can be added from then on. Try that in a new Xcode project: the sample uses the
+   release with the MCP server, then adds the Windows installer, the portable `.zip` with its Scoop manifest
+   `peephole.json`, and the VS Code extension for every system. It also tries the Scoop install. The Swift package can be added from then on. Try that in a new Xcode project: the sample uses the
    local package.
 4. On a Mac, with the tag checked out (`git switch --detach v<version>`):
    - `scripts/publish-mac.sh` adds the Mac app and the IDE plugin to the release and updates

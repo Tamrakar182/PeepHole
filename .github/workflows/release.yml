@@ -86,8 +86,27 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: gh release upload "$GITHUB_REF_NAME" build/windows/*.msi --clobber
+        run: gh release upload "$GITHUB_REF_NAME" build/windows/* --clobber
         shell: bash
+
+  scoop:
+    needs: windows
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - name: Install the release with Scoop
+        env:
+          MANIFEST: https://github.com/${{ github.repository }}/releases/download/${{ github.ref_name }}/peephole.json
+        run: |
+          Invoke-RestMethod https://get.scoop.sh -OutFile install.ps1
+          ./install.ps1 -RunAsAdmin
+          & "$HOME/scoop/shims/scoop.ps1" install $env:MANIFEST
+          $app = "$HOME/scoop/apps/peephole/current/Peephole.exe"
+          if (!(Test-Path $app)) { throw "Scoop didn't install $app." }
+          $request = '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}'
+          $reply = $request | & $app mcp | Out-String
+          if ($reply -notmatch 'serverInfo') { throw "The MCP server didn't answer: $reply" }
+        shell: pwsh
 
   vscode:
     needs: release
