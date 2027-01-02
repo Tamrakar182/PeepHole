@@ -12,7 +12,6 @@ updates:
       libraries: { patterns: ['*'], update-types: [minor, patch] }
     ignore:
       - dependency-name: 'com.squareup.okhttp3:*'
-        update-types: ['version-update:semver-major']
       - dependency-name: 'androidx.room:*'
       - dependency-name: 'androidx.sqlite:*'
   - package-ecosystem: pub

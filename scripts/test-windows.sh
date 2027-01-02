@@ -16,7 +16,7 @@ check() {
 }
 
 portable=$(mktemp -d)
-unzip -q build/windows/*.zip -d "$portable"
+"$(cygpath -u "$SYSTEMROOT")/System32/tar.exe" -xf build/windows/*.zip -C "$portable"
 check "$portable/Peephole/Peephole.exe"
 
 msi=$(cygpath -w build/windows/*.msi)
